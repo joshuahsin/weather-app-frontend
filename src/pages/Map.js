@@ -495,7 +495,7 @@ const Map = () => {
                                 left: "0",
                                 top: "0"
                             }} />
-                        </d
+                        </div>
                         
                         <div style={{
                             fontSize: "14px",
