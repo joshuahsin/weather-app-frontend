@@ -116,6 +116,19 @@ const Appbar = () => {
             onMouseEnter={(e) => e.target.style.color = '#007bff'}
             onMouseLeave={(e) => e.target.style.color = '#212529'}
             >Attractions</Link>
+            <Link style={{ 
+                textDecoration: 'none', 
+                fontSize: '22px',
+                fontWeight: 'bold',
+                color: '#212529',
+                transition: 'color 0.3s ease',
+                padding: '10px 15px',
+                borderRadius: '6px'
+            }} 
+            to="/itinerary"
+            onMouseEnter={(e) => e.target.style.color = '#007bff'}
+            onMouseLeave={(e) => e.target.style.color = '#212529'}
+            >Itinerary</Link>
         </div>
         <form onSubmit={handleSearchSubmit} style={{position: 'relative'}}>
             <input 

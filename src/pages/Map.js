@@ -104,6 +104,310 @@ const Map = () => {
         }
     }
 
+    // Function to export itinerary as PDF
+    const exportItinerary = () => {
+        if (selectedAttractions.length === 0) {
+            alert('Please select attractions to export your itinerary.');
+            return;
+        }
+
+        // Create a new window for PDF generation
+        const printWindow = window.open('', '_blank');
+        
+        // Get current date and time
+        const now = new Date();
+        const dateString = now.toLocaleDateString();
+        const timeString = now.toLocaleTimeString();
+        
+        // Create the HTML content for the PDF
+        const htmlContent = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Travel Itinerary</title>
+                <style>
+                    body {
+                        font-family: Arial, sans-serif;
+                        margin: 40px;
+                        line-height: 1.6;
+                        color: #333;
+                    }
+                    .header {
+                        text-align: center;
+                        border-bottom: 3px solid #4ECDC4;
+                        padding-bottom: 20px;
+                        margin-bottom: 30px;
+                    }
+                    .header h1 {
+                        color: #212529;
+                        margin: 0;
+                        font-size: 2.5em;
+                    }
+                    .header p {
+                        color: #6c757d;
+                        margin: 5px 0;
+                        font-size: 14px;
+                    }
+                    .itinerary-item {
+                        margin-bottom: 25px;
+                        padding: 20px;
+                        border: 1px solid #dee2e6;
+                        border-radius: 8px;
+                        background-color: #f8f9fa;
+                        page-break-inside: avoid;
+                    }
+                    .item-header {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 15px;
+                    }
+                    .item-title {
+                        font-size: 18px;
+                        font-weight: bold;
+                        color: #333;
+                        margin: 0;
+                    }
+                    .item-type {
+                        background-color: #4ECDC4;
+                        color: white;
+                        padding: 4px 12px;
+                        border-radius: 12px;
+                        font-size: 12px;
+                        font-weight: bold;
+                    }
+                    .item-details {
+                        margin: 8px 0;
+                        font-size: 14px;
+                    }
+                    .weather-appropriate {
+                        color: #28a745;
+                        font-weight: bold;
+                    }
+                    .weather-inappropriate {
+                        color: #dc3545;
+                        font-weight: bold;
+                    }
+                    .footer {
+                        margin-top: 40px;
+                        text-align: center;
+                        color: #6c757d;
+                        font-size: 12px;
+                        border-top: 1px solid #dee2e6;
+                        padding-top: 20px;
+                    }
+                    @media print {
+                        body { margin: 20px; }
+                        .itinerary-item { page-break-inside: avoid; }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <h1>🗺️ Travel Itinerary</h1>
+                    <p>Generated on ${dateString} at ${timeString}</p>
+                    <p>Total Attractions: ${selectedAttractions.length}</p>
+                </div>
+                
+                ${selectedAttractions.map((index, itineraryIndex) => {
+                    const location = locations[index];
+                    return `
+                        <div class="itinerary-item">
+                            <div class="item-header">
+                                <h3 class="item-title">${itineraryIndex + 1}. 🏛️ ${location.name}</h3>
+                                <span class="item-type">🏷️ ${location.type}</span>
+                            </div>
+                            <div class="item-details">
+                                <p><strong>💡 Why visit:</strong> ${location.reason}</p>
+                                <p><strong>⏰ Best time:</strong> ${location.best_time_to_visit}</p>
+                                <p><strong>🌤️ Weather appropriate:</strong> 
+                                    <span class="${location.weather_appropriate ? 'weather-appropriate' : 'weather-inappropriate'}">
+                                        ${location.weather_appropriate ? 'Yes' : 'No'}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+                
+                <div class="footer">
+                    <p>Generated by Weather App - Your personalized travel companion</p>
+                    <p>Enjoy your trip! 🌟</p>
+                </div>
+            </body>
+            </html>
+        `;
+        
+        printWindow.document.write(htmlContent);
+        printWindow.document.close();
+        
+        // Wait for content to load, then print
+        printWindow.onload = function() {
+            printWindow.print();
+            printWindow.close();
+        };
+    };
+
+    // Function to export itinerary as text file
+    const exportItineraryAsText = () => {
+        if (selectedAttractions.length === 0) {
+            alert('Please select attractions to export your itinerary.');
+            return;
+        }
+
+        // Get current date and time
+        const now = new Date();
+        const dateString = now.toLocaleDateString();
+        const timeString = now.toLocaleTimeString();
+        
+        // Create the text content
+        let textContent = `🗺️ TRAVEL ITINERARY\n`;
+        textContent += `Generated on ${dateString} at ${timeString}\n`;
+        textContent += `Total Attractions: ${selectedAttractions.length}\n`;
+        textContent += `\n${'='.repeat(50)}\n\n`;
+        
+        selectedAttractions.forEach((index, itineraryIndex) => {
+            const location = locations[index];
+            textContent += `${itineraryIndex + 1}. 🏛️ ${location.name}\n`;
+            textContent += `   🏷️ Type: ${location.type}\n`;
+            textContent += `   💡 Why visit: ${location.reason}\n`;
+            textContent += `   ⏰ Best time: ${location.best_time_to_visit}\n`;
+            textContent += `   🌤️ Weather appropriate: ${location.weather_appropriate ? 'Yes' : 'No'}\n`;
+            textContent += `\n`;
+        });
+        
+        textContent += `\n${'='.repeat(50)}\n`;
+        textContent += `Generated by Weather App - Your personalized travel companion\n`;
+        textContent += `Enjoy your trip! 🌟\n`;
+        
+        // Create and download the text file
+        const blob = new Blob([textContent], { type: 'text/plain' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `travel-itinerary-${dateString.replace(/\//g, '-')}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+    };
+
+    // Function to share itinerary via email
+    const shareViaEmail = () => {
+        if (selectedAttractions.length === 0) {
+            alert('Please select attractions to share your itinerary.');
+            return;
+        }
+
+        // Get current date and time
+        const now = new Date();
+        const dateString = now.toLocaleDateString();
+        const timeString = now.toLocaleTimeString();
+        
+        // Create email content
+        let emailBody = `🗺️ TRAVEL ITINERARY\n\n`;
+        emailBody += `Generated on ${dateString} at ${timeString}\n`;
+        emailBody += `Total Attractions: ${selectedAttractions.length}\n\n`;
+        emailBody += `${'='.repeat(50)}\n\n`;
+        
+        selectedAttractions.forEach((index, itineraryIndex) => {
+            const location = locations[index];
+            emailBody += `${itineraryIndex + 1}. 🏛️ ${location.name}\n`;
+            emailBody += `   🏷️ Type: ${location.type}\n`;
+            emailBody += `   💡 Why visit: ${location.reason}\n`;
+            emailBody += `   ⏰ Best time: ${location.best_time_to_visit}\n`;
+            emailBody += `   🌤️ Weather appropriate: ${location.weather_appropriate ? 'Yes' : 'No'}\n\n`;
+        });
+        
+        emailBody += `\n${'='.repeat(50)}\n`;
+        emailBody += `Generated by Weather App - Your personalized travel companion\n`;
+        emailBody += `Enjoy your trip! 🌟\n\n`;
+        emailBody += `---\n`;
+        emailBody += `This itinerary was created using our weather-aware travel planning app.`;
+        
+        // Create email subject
+        const emailSubject = `Travel Itinerary - ${selectedAttractions.length} Attractions`;
+        
+        // Create mailto link
+        const mailtoLink = `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+        
+        // Open default email client
+        window.open(mailtoLink, '_blank');
+    };
+
+    // Function to share itinerary via Facebook Messenger
+    const shareViaFacebook = () => {
+        if (selectedAttractions.length === 0) {
+            alert('Please select attractions to share your itinerary.');
+            return;
+        }
+
+        // Get current date and time
+        const now = new Date();
+        const dateString = now.toLocaleDateString();
+        const timeString = now.toLocaleTimeString();
+        
+        // Create Messenger share content
+        let shareText = `🗺️ Travel Itinerary\n\n`;
+        shareText += `Generated on ${dateString} at ${timeString}\n`;
+        shareText += `Total Attractions: ${selectedAttractions.length}\n\n`;
+        
+        // Add all attractions for detailed sharing
+        selectedAttractions.forEach((index, itineraryIndex) => {
+            const location = locations[index];
+            shareText += `${itineraryIndex + 1}. 🏛️ ${location.name}\n`;
+            shareText += `   🏷️ Type: ${location.type}\n`;
+            shareText += `   💡 Why visit: ${location.reason}\n`;
+            shareText += `   ⏰ Best time: ${location.best_time_to_visit}\n`;
+            shareText += `   🌤️ Weather appropriate: ${location.weather_appropriate ? 'Yes' : 'No'}\n\n`;
+        });
+        
+        shareText += `🌤️ Generated by Weather App - Your personalized travel companion\n`;
+        shareText += `Enjoy your trip! 🌟`;
+        
+        // Create the share content as a text that can be copied
+        const shareContent = shareText;
+        
+        // Show a modal or alert with the content and options
+        const userChoice = window.confirm(
+            `Share your itinerary via Facebook Messenger?\n\n` +
+            `The itinerary content will be copied to your clipboard.\n` +
+            `You can then paste it directly into Facebook Messenger.\n\n` +
+            `Click OK to copy the content to clipboard, then open Messenger.`
+        );
+        
+        if (userChoice) {
+            // Copy content to clipboard
+            navigator.clipboard.writeText(shareContent).then(() => {
+                alert(
+                    `✅ Itinerary copied to clipboard!\n\n` +
+                    `📋 Content copied:\n` +
+                    `🗺️ Travel Itinerary with ${selectedAttractions.length} attractions\n\n` +
+                    `📱 Next steps:\n` +
+                    `1. Open Facebook Messenger\n` +
+                    `2. Start a new conversation or open an existing one\n` +
+                    `3. Paste the content (Ctrl+V or Cmd+V)\n` +
+                    `4. Send your itinerary!\n\n` +
+                    `The content is ready to paste in Messenger!`
+                );
+                
+                // Optionally, try to open Messenger if possible
+                try {
+                    // Try to open Messenger web or app
+                    window.open('https://www.messenger.com', '_blank');
+                } catch (error) {
+                    console.log('Could not open Messenger automatically');
+                }
+            }).catch(err => {
+                console.error('Failed to copy to clipboard:', err);
+                alert(
+                    `📋 Itinerary content:\n\n${shareContent}\n\n` +
+                    `Please copy this content manually and paste it into Facebook Messenger.`
+                );
+            });
+        }
+    };
+
     useEffect(() => {
         // Initialize the map when component mounts
         const initMap = () => {
@@ -829,6 +1133,146 @@ const Map = () => {
                                         </div>
                                     );
                                 })}
+                            </div>
+                            
+                            {/* Export Itinerary Button */}
+                            <div style={{
+                                textAlign: "center",
+                                marginTop: "20px",
+                                paddingTop: "20px",
+                                borderTop: "2px solid #dee2e6"
+                            }}>
+                                <button
+                                    onClick={() => exportItinerary()}
+                                    style={{
+                                        padding: "12px 24px",
+                                        backgroundColor: "#28a745",
+                                        color: "white",
+                                        border: "none",
+                                        borderRadius: "8px",
+                                        fontSize: "16px",
+                                        fontWeight: "bold",
+                                        cursor: "pointer",
+                                        boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
+                                        transition: "all 0.3s ease",
+                                        marginRight: "10px"
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        e.target.style.transform = "scale(1.05)";
+                                        e.target.style.boxShadow = "0 4px 8px rgba(0,0,0,0.3)";
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.target.style.transform = "scale(1)";
+                                        e.target.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                                    }}
+                                >
+                                    📄 Export as PDF
+                                </button>
+                                <button
+                                    onClick={() => exportItineraryAsText()}
+                                    style={{
+                                        padding: "12px 24px",
+                                        backgroundColor: "#17a2b8",
+                                        color: "white",
+                                        border: "none",
+                                        borderRadius: "8px",
+                                        fontSize: "16px",
+                                        fontWeight: "bold",
+                                        cursor: "pointer",
+                                        boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
+                                        transition: "all 0.3s ease"
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        e.target.style.transform = "scale(1.05)";
+                                        e.target.style.boxShadow = "0 4px 8px rgba(0,0,0,0.3)";
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.target.style.transform = "scale(1)";
+                                        e.target.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                                    }}
+                                >
+                                    📝 Export as Text
+                                </button>
+                            </div>
+                            
+                            {/* Share Itinerary Options */}
+                            <div style={{
+                                textAlign: "center",
+                                marginTop: "20px",
+                                paddingTop: "20px",
+                                borderTop: "2px solid #dee2e6"
+                            }}>
+                                <h4 style={{
+                                    margin: "0 0 15px 0",
+                                    color: "#212529",
+                                    fontSize: "1.2em",
+                                    fontWeight: "bold"
+                                }}>
+                                    📤 Share Your Itinerary
+                                </h4>
+                                <div style={{
+                                    display: "flex",
+                                    justifyContent: "center",
+                                    gap: "15px",
+                                    flexWrap: "wrap"
+                                }}>
+                                    <button
+                                        onClick={() => shareViaEmail()}
+                                        style={{
+                                            padding: "12px 24px",
+                                            backgroundColor: "#007bff",
+                                            color: "white",
+                                            border: "none",
+                                            borderRadius: "8px",
+                                            fontSize: "16px",
+                                            fontWeight: "bold",
+                                            cursor: "pointer",
+                                            boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
+                                            transition: "all 0.3s ease",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px"
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.target.style.transform = "scale(1.05)";
+                                            e.target.style.boxShadow = "0 4px 8px rgba(0,0,0,0.3)";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.target.style.transform = "scale(1)";
+                                            e.target.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                                        }}
+                                    >
+                                        📧 Share via Email
+                                    </button>
+                                    <button
+                                        onClick={() => shareViaFacebook()}
+                                        style={{
+                                            padding: "12px 24px",
+                                            backgroundColor: "#4267B2",
+                                            color: "white",
+                                            border: "none",
+                                            borderRadius: "8px",
+                                            fontSize: "16px",
+                                            fontWeight: "bold",
+                                            cursor: "pointer",
+                                            boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
+                                            transition: "all 0.3s ease",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px"
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.target.style.transform = "scale(1.05)";
+                                            e.target.style.boxShadow = "0 4px 8px rgba(0,0,0,0.3)";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.target.style.transform = "scale(1)";
+                                            e.target.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                                        }}
+                                    >
+                                        💬 Share via Facebook Messenger
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     )}
