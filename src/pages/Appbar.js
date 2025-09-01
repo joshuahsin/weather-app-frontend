@@ -1,0 +1,212 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+const Appbar = () => {
+  const [citiesList, setCitiesList] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const navigate = useNavigate();
+  
+  useEffect(() => {
+    setIsLoading(true);
+    fetch("http://localhost:8080/weatherCities/AllAllCities")
+        .then(response => response.json())
+        .then(city_data => {
+          setCitiesList(city_data);
+          setIsLoading(false);
+        })
+        .catch(error => {
+          console.log(error);
+          setIsLoading(false);
+        });
+  }, []);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/search/?city_query=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
+  const handleInputClick = () => {
+    setShowDropdown(true);
+  };
+
+  const handleCitySelect = (cityString) => {
+    setSearchQuery(cityString);
+    setShowDropdown(false);
+  };
+
+  const handleInputBlur = () => {
+    // Delay hiding dropdown to allow for clicks on dropdown items
+    setTimeout(() => setShowDropdown(false), 200);
+  };
+
+  const handleInputChange = (e) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    setShowDropdown(true); // Show dropdown when typing
+  };
+
+  // Filter cities based on search query
+  const filteredCities = citiesList.filter(city => {
+    const cityString = `${city.city},${city.state},${city.country}`.toLowerCase();
+    const searchLower = searchQuery.toLowerCase();
+    return cityString.includes(searchLower);
+  });
+
+  const getRecordLimit = () => {
+    return searchQuery.trim() === "" ? 8 : 5;
+  };
+
+  return (
+    <div style={{
+        display: "flex", 
+        justifyContent: "space-between", 
+        alignItems: "center", 
+        padding: "20px 40px",
+        backgroundColor: "white",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+        borderBottom: "2px solid #dee2e6",
+        minHeight: "40px"
+    }}>
+        <div style={{
+            display: "flex",
+            justifyContent: "space-around",
+            alignItems: "center",
+            flex: "1"
+        }}>
+            <Link style={{ 
+                textDecoration: 'none', 
+                fontSize: '22px',
+                fontWeight: 'bold',
+                color: '#212529',
+                transition: 'color 0.3s ease',
+                padding: '10px 15px',
+                borderRadius: '6px'
+            }} 
+            to="/"
+            onMouseEnter={(e) => e.target.style.color = '#007bff'}
+            onMouseLeave={(e) => e.target.style.color = '#212529'}
+            >Home</Link>
+            <Link style={{ 
+                textDecoration: 'none', 
+                fontSize: '22px',
+                fontWeight: 'bold',
+                color: '#212529',
+                transition: 'color 0.3s ease',
+                padding: '10px 15px',
+                borderRadius: '6px'
+            }} 
+            to="/myCities"
+            onMouseEnter={(e) => e.target.style.color = '#007bff'}
+            onMouseLeave={(e) => e.target.style.color = '#212529'}
+            >My Cities</Link>
+            <Link style={{ 
+                textDecoration: 'none', 
+                fontSize: '22px',
+                fontWeight: 'bold',
+                color: '#212529',
+                transition: 'color 0.3s ease',
+                padding: '10px 15px',
+                borderRadius: '6px'
+            }} 
+            to="/map"
+            onMouseEnter={(e) => e.target.style.color = '#007bff'}
+            onMouseLeave={(e) => e.target.style.color = '#212529'}
+            >Attractions</Link>
+        </div>
+        <form onSubmit={handleSearchSubmit} style={{position: 'relative'}}>
+            <input 
+                type="search" 
+                name="city_query" 
+                placeholder={isLoading ? "Loading cities..." : "Search cities..."}
+                value={searchQuery}
+                onChange={handleInputChange}
+                onClick={handleInputClick}
+                autoComplete="off"
+                disabled={isLoading}
+                style={{
+                    fontSize: '18px',
+                    padding: '12px 16px',
+                    border: '2px solid #dee2e6',
+                    borderRadius: '8px',
+                    width: '300px',
+                    outline: 'none',
+                    transition: 'border-color 0.3s ease'
+                }}
+                onFocus={(e) => e.target.style.borderColor = '#007bff'}
+                onBlur={(e) => {
+                    e.target.style.borderColor = '#dee2e6';
+                    handleInputBlur();
+                }}
+            />
+            {showDropdown && !isLoading && (
+              <div style={{
+                position: 'absolute',
+                top: '100%',
+                left: 0,
+                right: 0,
+                backgroundColor: 'white',
+                border: '2px solid #dee2e6',
+                borderRadius: '8px',
+                maxHeight: '250px',
+                overflowY: 'auto',
+                zIndex: 1000,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                marginTop: '4px'
+              }}>
+                {filteredCities.slice(0, getRecordLimit()).map((city, index) => (
+                  <div 
+                    key={city.city_id || index} 
+                    onClick={() => handleCitySelect(`${city.city},${city.state},${city.country}`)}
+                    style={{
+                      padding: '12px 16px',
+                      cursor: 'pointer',
+                      borderBottom: '1px solid #eee',
+                      fontSize: '16px',
+                      transition: 'background-color 0.2s ease'
+                    }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = 'white'}
+                  >
+                    {city.city}, {city.state}, {city.country}
+                  </div>
+                ))}
+              </div>
+            )}
+            <button 
+                type="submit" 
+                disabled={isLoading}
+                style={{
+                    fontSize: '18px',
+                    padding: '12px 20px',
+                    marginLeft: '10px',
+                    border: 'none',
+                    borderRadius: '8px',
+                    backgroundColor: '#007bff',
+                    color: 'white',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease',
+                    fontWeight: 'bold'
+                }}
+                onMouseEnter={(e) => {
+                    if (!isLoading) {
+                        e.target.style.backgroundColor = '#0056b3';
+                        e.target.style.transform = 'scale(1.05)';
+                    }
+                }}
+                onMouseLeave={(e) => {
+                    if (!isLoading) {
+                        e.target.style.backgroundColor = '#007bff';
+                        e.target.style.transform = 'scale(1)';
+                    }
+                }}
+            >Search</button>
+        </form>
+     </div>
+  );
+};
+
+export default Appbar;
