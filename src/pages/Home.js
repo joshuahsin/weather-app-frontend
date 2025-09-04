@@ -443,7 +443,7 @@ const Home = () => {
                                                     </div>
                                                     <div style={{
                                                         display: "grid",
-                                                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                                                        gridTemplateColumns: "repeat(2, 1fr)",
                                                         gap: "20px",
                                                         marginTop: "15px"
                                                     }}>

@@ -69,40 +69,34 @@ const Search = () => {
                 setState(location_fields[1]);
                 setCountry(location_fields[2]);
                 
-                fetch(`https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`)
+                fetch(`http://localhost:3001/api/weather/currentByCityState?city=${location}`)
                     .then(response => response.json())
                     .then(data => {
                         console.log(data);
-                        setDegreesF(Math.round(data.main.temp));
-                        setFeelsLike(Math.round(data.main.feels_like));
+
+                        const weather = data.data.weather;
+                        const wind = data.data.wind;
+
+                        setDegreesF(Math.round(weather.temp));
+                        setFeelsLike(Math.round(weather.feels_like));
                         //console.log(data.wind);
-                        setWindSpeed(data.wind.speed);
-                        setWindAngle(data.wind.deg);
-                        setHumidity(data.main.humidity);
-                        setPressure(data.main.pressure);
+                        setWindSpeed(wind.speed);
+                        setWindAngle(wind.deg);
+                        setHumidity(weather.humidity);
+                        setPressure(weather.pressure);
                         
                         // Set precipitation data (1h or 3h, whichever is available)
-                        if (data.rain) {
-                            const rain1h = data.rain['1h'] || data.rain['3h'] || 0;
-                            setPrecipitation(rain1h);
-                        } else {
-                            setPrecipitation(0);
-                        }
+                        setPrecipitation(weather.rain);
                         
                         // Set cloud coverage
-                        setCloudCoverage(data.clouds?.all || 0);
+                        setCloudCoverage(weather.cloud_coverage);
                         
                         //onsole.log("degrees: " + data.wind.deg);
                         //console.log(Math.round(data.wind.deg/22.5));
-                        if("gust" in data.wind) {
-                            setWindGust(data.wind.gust);
-                        }
-                        else {
-                            setWindGust("N/A");
-                        }
-                        setWindDirection(windDirectionOptions[Math.round(data.wind.deg/22.5)]);
+                        setWindGust(wind.gust);
+                        setWindDirection(windDirectionOptions[Math.round(wind.deg/22.5)]);
 
-                        const weather = data.weather[0];
+                        //const weather = data.weather[0];
                         if(weather.main === "Clouds") {
                             if(weather.id === 801) {
                                 setWeatherPicture("fa-solid fa-cloud-sun");
@@ -130,10 +124,10 @@ const Search = () => {
                 )
                 .catch(error => console.log(error));
 
-                fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`)
+                fetch(`http://localhost:3001/api/weather/forecastByCityState?city=${location}`)
                     .then(response => response.json())
                     .then(data => {
-                        setForecast(data.list);
+                        setForecast(data.data.forecast);
                     })
                     .catch(error => console.log(error));
             }
@@ -418,7 +412,7 @@ const Search = () => {
                                                     </div>
                                                     <div style={{
                                                         display: "grid",
-                                                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                                                        gridTemplateColumns: "repeat(2, 1fr)",
                                                         gap: "20px",
                                                         marginTop: "15px"
                                                     }}>
