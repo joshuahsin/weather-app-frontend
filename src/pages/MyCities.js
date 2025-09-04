@@ -67,12 +67,13 @@ const MyCities = () => {
         setShowPopup(true);
         setHoveredRow(index);
 
-        fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city.city},${city.state},${city.country}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`)
+        fetch(`http://localhost:3001/api/weather/currentByCityState?city=${city.city},${city.state},${city.country}`)
             .then(response => response.json())
             .then(data => {
-                setWeatherPopup(Math.round(data.main.temp));
+                //console.log(data.data);
+                setWeatherPopup(Math.round(data.data.weather.temp));
                 
-                const weather = data.weather[0];
+                const weather = data.data.weather;
                 if(weather.main === "Clouds") {
                     if(weather.id === 801) {
                         setWeatherPicture("fa-solid fa-cloud-sun");
