@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { GoogleGenAI } from "@google/genai";
 
 const Map = () => {
-    const ai = new GoogleGenAI({
+    /*const ai = new GoogleGenAI({
         apiKey: "AIzaSyCGhP9nCUnA9gap0qdjJzrTQFGQZveGUIQ"
-    });
+    });*/
 
     const mapRef = useRef(null);
     const mapInstanceRef = useRef(null);
@@ -15,14 +15,15 @@ const Map = () => {
     const [loadingProgress, setLoadingProgress] = useState(0);
     const [loadingStep, setLoadingStep] = useState('');
 
-    async function main(forecastData, location) {
+    async function getRecommendations(forecastData, location) {
         // Start loading process
         setLoadingProgress(10);
         setLoadingStep('Analyzing weather data...');
-        
+        console.log("forecastData",forecastData);
+        console.log(typeof forecastData);
         // Extract today's weather patterns from the 5-day forecast
         const today = new Date().toDateString();
-        const todayForecasts = forecastData.list.filter(item => {
+        const todayForecasts = forecastData.filter(item => {
             const itemDate = new Date(item.dt * 1000).toDateString();
             return itemDate === today;
         });
@@ -33,39 +34,29 @@ const Map = () => {
         // Create a summary of today's weather
         const weatherSummary = {
             today: today,
-            forecasts: todayForecasts.map(item => ({
-                time: new Date(item.dt * 1000).toLocaleTimeString(),
-                temp: item.main.temp,
-                description: item.weather[0].description,
-                humidity: item.main.humidity,
-                windSpeed: item.wind.speed,
-                precipitation: item.rain ? (item.rain['1h'] || item.rain['3h'] || 0) : 0
-            }))
+            forecasts: todayForecasts.map(item => (
+                {
+                    time: new Date(item.dt * 1000).toLocaleTimeString(),
+                    temp: item.main.temp,
+                    description: item.weather[0].description,
+                    humidity: item.main.humidity,
+                    windSpeed: item.wind.speed,
+                    precipitation: item.weather.rain
+                }
+            ))
         };
         
-        setLoadingProgress(40);
-        setLoadingStep('Generating AI prompt...');
-        
-        const prompt = `Based on this 5-day weather forecast data for today: ${JSON.stringify(weatherSummary)},
-        suggest 5-10 appropriate points of interest near ${location.lat}, ${location.long}. 
-        Consider the full day's weather patterns - morning, afternoon, evening, and night conditions.
-        Suggest indoor activities for bad weather periods, outdoor activities for good weather periods, and flexible activities for moderate weather.
-        Return ONLY a valid JSON array with: name, type, lat, lng, reason, weather_appropriate, best_time_to_visit.
-        Do not include any markdown formatting, code blocks, or additional text. Just the raw JSON array.`;
+        //setLoadingProgress(40);
+        //setLoadingStep('Generating AI prompt...');
 
         setLoadingProgress(60);
         setLoadingStep('AI is analyzing and generating recommendations...');
 
         try {
-            const response = await ai.models.generateContent({
-              model: "gemini-2.5-flash",
-              contents: prompt
-            });
+            //setLoadingProgress(80);
+            //setLoadingStep('Processing AI response...');
             
-            setLoadingProgress(80);
-            setLoadingStep('Processing AI response...');
-            
-            let responseText = response.text;
+            /*let responseText = response.text;
             
             // Clean up the response if it contains markdown formatting
             if (responseText.includes('```json')) {
@@ -87,13 +78,34 @@ const Map = () => {
             setLocations(parsedLocations);
             
             setLoadingProgress(100);
-            setLoadingStep('Attractions loaded successfully!');
+            setLoadingStep('Attractions loaded successfully!');*/
+
+            fetch(`http://localhost:3001/api/ai/recommendations`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        context: {weather: weatherSummary, location: location}
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    setLocations(data.data.recommendations);
+                    setLoadingProgress(100);
+                    setLoadingStep('Attractions loaded successfully!');
+                    // Clear loading after a short delay
+                    setTimeout(() => {
+                        setLoadingProgress(0);
+                        setLoadingStep('');
+                    }, 1000);
+                })
+                .catch((error) => {
+                    console.error('Error fetching recommendations:', error);
+                    setLoadingProgress(0);
+                    setLocations([]);
+                });
             
-            // Clear loading after a short delay
-            setTimeout(() => {
-                setLoadingProgress(0);
-                setLoadingStep('');
-            }, 1000);
             
         } catch (error) {
             console.error('Error parsing AI response:', error);
@@ -419,10 +431,10 @@ const Map = () => {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
                         // Update center with user's location
-                        fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`)
+                        fetch(`http://localhost:3001/api/weather/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                             .then(response => response.json())
                             .then(data => {
-                                main(data, {lat: position.coords.latitude, long: position.coords.longitude});
+                                getRecommendations(data.data.forecast, {lat: position.coords.latitude, lon: position.coords.longitude});
                             })
                             .catch(error => {
                                 console.error('Error fetching weather data:', error);
@@ -547,20 +559,22 @@ const Map = () => {
 
             // Function to fetch cloud data from OpenWeather API
             function fetchCloudData(center, map) {
-                const apiKey = 'c0c74ef8c6161ab2a5bacffaac11ea1d'; // Your OpenWeather API key
+                //const apiKey = 'c0c74ef8c6161ab2a5bacffaac11ea1d'; // Your OpenWeather API key
                 
                 // Fetch current weather data for the center point
-                fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${center.lat}&lon=${center.lng}&appid=${apiKey}&units=imperial`)
+                fetch(`http://localhost:3001/api/weather/current?lat=${center.lat}&lon=${center.lng}`)
                     .then(response => response.json())
                     .then(data => {
                         console.log('Weather data:', data);
+                        const weather = data.data.weather;
+                        const wind = data.data.wind;
                         
                         // Display cloud coverage information
-                        const cloudCoverage = data.clouds?.all || 0;
-                        const weatherDescription = data.weather?.[0]?.description || 'Unknown';
+                        const cloudCoverage = weather.cloud_coverage || 0;
+                        const weatherDescription = weather.description || 'Unknown';
                         
                         // Create cloud coverage overlay with full weather data
-                        createCloudOverlay(center, cloudCoverage, weatherDescription, data, map);
+                        createCloudOverlay(center, cloudCoverage, weatherDescription, data.data, map);
                     })
                     .catch(error => {
                         console.error('Error fetching weather data:', error);
@@ -571,7 +585,7 @@ const Map = () => {
             function createCloudOverlay(center, cloudCoverage, weatherDescription, weatherData, map) {
                 let overlayColor = '#87CEEB'; // Default blue
                 let strokeColor = '#5DADE2';
-                
+
                 // Color coding for cloud coverage
                 if (cloudCoverage < 25) {
                     overlayColor = '#87CEEB'; // Light blue - clear
@@ -600,10 +614,18 @@ const Map = () => {
                     clickable: true
                 });
                 
+                console.log(weatherData);
+                console.log(cloudCoverage);
+                console.log(weatherDescription);
+
                 // Add info window with comprehensive weather data
-                const temp = Math.round(weatherData.main?.temp || 0);
-                const humidity = weatherData.main?.humidity || 0;
-                const precipitation = weatherData.rain?.['1h'] || weatherData.rain?.['3h'] || 0;
+                const temp = Math.round(weatherData.weather.temp || 0);
+                const humidity = weatherData.weather.humidity || 0;
+                const precipitation = weatherData.weather.rain;
+                
+                console.log(temp);
+                console.log(humidity);
+                console.log(precipitation);
                 
                 // Get weather emoji based on conditions
                 const getWeatherEmoji = (description) => {
@@ -744,15 +766,22 @@ const Map = () => {
                 }}>
                     Attractions Near Me
                 </h1>
-                <br></br>
+                <p style={{
+                    fontSize: "1.2em",
+                    color: "black",
+                    marginBottom: "30px",
+                    textAlign: "center"
+                }}>
+                    Get a list of attractions near you based on your location and current weather (Powered by Gemini AI)
+                </p>
                 
                 {/* Loading Bar */}
                 {loadingProgress > 0 && (
                     <div style={{
                         width: "90%",
                         maxWidth: "1200px",
-                        margin: "20px auto",
-                        padding: "20px",
+                        margin: "15px auto",
+                        padding: "15px",
                         backgroundColor: "white",
                         borderRadius: "12px",
                         boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
@@ -815,8 +844,8 @@ const Map = () => {
                     display: "flex",
                     justifyContent: "center",
                     alignItems: "center",
-                    padding: "20px",
-                    minHeight: "80vh"
+                    padding: "10px",
+                    minHeight: "70vh"
                 }}>
                     <div style={{
                         width: "90%",
@@ -837,8 +866,8 @@ const Map = () => {
                     </div>
                 </div>
                 <div style={{
-                    marginTop: "40px",
-                    padding: "20px",
+                    marginTop: "35px",
+                    padding: "15px",
                     backgroundColor: "#f8f9fa",
                     borderRadius: "12px",
                     boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
@@ -959,7 +988,7 @@ const Map = () => {
                     {selectedAttractions.length > 0 && (
                         <div style={{
                             textAlign: "center",
-                            marginTop: "30px"
+                            marginTop: "20px"
                         }}>
                             <button
                                 onClick={() => setShowItinerary(!showItinerary)}
@@ -992,8 +1021,8 @@ const Map = () => {
                     {/* Itinerary Display */}
                     {showItinerary && selectedAttractions.length > 0 && (
                         <div style={{
-                            marginTop: "30px",
-                            padding: "20px",
+                            marginTop: "20px",
+                            padding: "15px",
                             backgroundColor: "white",
                             borderRadius: "12px",
                             boxShadow: "0 4px 20px rgba(0,0,0,0.1)",

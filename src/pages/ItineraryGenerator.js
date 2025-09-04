@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react';
 import { GoogleGenAI } from "@google/genai";
 
 const ItineraryGenerator = () => {
-    const ai = new GoogleGenAI({
+    /*const ai = new GoogleGenAI({
         apiKey: "AIzaSyCGhP9nCUnA9gap0qdjJzrTQFGQZveGUIQ"
-    });
+    });*/
 
     const [userLocation, setUserLocation] = useState(null);
     const [weatherData, setWeatherData] = useState(null);
     const [itinerary, setItinerary] = useState(null);
-    const [loading, setLoading] = useState(false);
     const [loadingStep, setLoadingStep] = useState('');
+    const [loading, setLoading] = useState(false);
     const [loadingProgress, setLoadingProgress] = useState(0);
     const [error, setError] = useState(null);
 
@@ -21,7 +21,9 @@ const ItineraryGenerator = () => {
                 (position) => {
                     setUserLocation({
                         lat: position.coords.latitude,
-                        lng: position.coords.longitude
+                        lon: position.coords.longitude,
+                        //city: position.coords.city,
+                        //state: position.coords.state,
                     });
                 },
                 (error) => {
@@ -44,10 +46,10 @@ const ItineraryGenerator = () => {
         try {
             setLoadingStep('Fetching current weather data...');
             const response = await fetch(
-                `https://api.openweathermap.org/data/2.5/weather?lat=${userLocation.lat}&lon=${userLocation.lng}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`
+                `http://localhost:3001/api/weather/current?lat=${userLocation.lat}&lon=${userLocation.lon}`
             );
             const data = await response.json();
-            setWeatherData(data);
+            setWeatherData(data.data);
         } catch (error) {
             setError('Failed to fetch weather data.');
         }
@@ -60,9 +62,8 @@ const ItineraryGenerator = () => {
         }
 
         setLoading(true);
-        setLoadingProgress(0);
         setError(null);
-
+        
         try {
             setLoadingProgress(10);
             setLoadingStep('Analyzing weather conditions...');
@@ -78,15 +79,18 @@ const ItineraryGenerator = () => {
 
             // Create detailed weather summary
             const weatherSummary = {
-                temperature: Math.round(weatherData.main.temp),
-                feels_like: Math.round(weatherData.main.feels_like),
-                humidity: weatherData.main.humidity,
-                description: weatherData.weather[0].description,
+                temperature: Math.round(weatherData.weather.temp),
+                feels_like: Math.round(weatherData.weather.feels_like),
+                humidity: weatherData.weather.humidity,
+                cloud_coverage: weatherData.weather.cloud_coverage,
+                rain: weatherData.weather.rain,
+                snow: weatherData.weather.snow,
+                description: weatherData.weather.description,
                 wind_speed: weatherData.wind.speed,
-                visibility: weatherData.visibility / 1000, // Convert to km
-                pressure: weatherData.main.pressure,
-                sunrise: new Date(weatherData.sys.sunrise * 1000).toLocaleTimeString(),
-                sunset: new Date(weatherData.sys.sunset * 1000).toLocaleTimeString(),
+                visibility: weatherData.weather.visibility, // Convert to km
+                pressure: weatherData.weather.pressure,
+                sunrise: weatherData.time.sunrise,
+                sunset: weatherData.time.sunset,
                 current_time: currentTime,
                 current_day: currentDay,
                 current_hour: currentHour
@@ -95,7 +99,36 @@ const ItineraryGenerator = () => {
             setLoadingProgress(40);
             setLoadingStep('Generating AI prompt...');
 
-            const prompt = `Create a detailed, personalized travel itinerary for someone currently at coordinates ${userLocation.lat}, ${userLocation.lng} on ${currentDay} at ${currentTime}.
+            setLoadingProgress(60);
+            setLoadingStep('AI is generating your personalized itinerary...');
+
+            console.log("userLocation", userLocation);
+            console.log("weatherSummary", weatherSummary);
+            fetch(`http://localhost:3001/api/ai/itinerary`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        context: {weather: weatherSummary, location: userLocation}
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    setItinerary(data.data.itinerary);
+                    setLoadingProgress(100);
+                    setLoadingStep('Itinerary generated successfully!');
+                    setLoading(false);
+
+                    setTimeout(() => {
+                        setLoadingProgress(0);
+                        setLoadingStep('');
+                    }, 1000);
+                })
+                .catch(error => {
+                    console.error('Error fetching itinerary:', error);
+                });
+            /*const prompt = `Create a detailed, personalized travel itinerary for someone currently at coordinates ${userLocation.lat}, ${userLocation.lng} on ${currentDay} at ${currentTime}.
 
 Current Weather Conditions:
 - Temperature: ${weatherSummary.temperature}°F (feels like ${weatherSummary.feels_like}°F)
@@ -141,20 +174,20 @@ Return ONLY a valid JSON object with this structure:
   "emergency_contacts": ["string"]
 }
 
-Do not include any markdown formatting, code blocks, or additional text. Just the raw JSON object.`;
+Do not include any markdown formatting, code blocks, or additional text. Just the raw JSON object.`;*/
 
-            setLoadingProgress(60);
-            setLoadingStep('AI is generating your personalized itinerary...');
+            //setLoadingProgress(60);
+            //setLoadingStep('AI is generating your personalized itinerary...');
 
-            const response = await ai.models.generateContent({
+            /*const response = await ai.models.generateContent({
                 model: "gemini-2.5-flash",
                 contents: prompt
-            });
+            });*/
 
-            setLoadingProgress(80);
-            setLoadingStep('Processing AI response...');
+            //setLoadingProgress(80);
+            //setLoadingStep('Processing AI response...');
 
-            let responseText = response.text;
+            /*let responseText = response.text;
 
             // Clean up the response if it contains markdown formatting
             if (responseText.includes('```json')) {
@@ -165,29 +198,19 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
             }
 
             responseText = responseText.trim();
-            console.log('Raw AI response:', responseText);
+            console.log('Raw AI response:', responseText);*/
 
-            setLoadingProgress(90);
-            setLoadingStep('Finalizing itinerary...');
+            //setLoadingProgress(90);
+            //setLoadingStep('Finalizing itinerary...');
 
-            const parsedItinerary = JSON.parse(responseText);
-            setItinerary(parsedItinerary);
-
-            setLoadingProgress(100);
-            setLoadingStep('Itinerary generated successfully!');
-
-            setTimeout(() => {
-                setLoadingProgress(0);
-                setLoadingStep('');
-            }, 1000);
+            /*const parsedItinerary = JSON.parse(responseText);
+            setItinerary(parsedItinerary);*/
 
         } catch (error) {
             console.error('Error generating itinerary:', error);
             setError('Failed to generate itinerary. Please try again.');
             setLoadingProgress(0);
             setLoadingStep('');
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -227,16 +250,39 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                         padding: 15px;
                         border-radius: 8px;
                         margin: 20px 0;
-                        border-left: 4px solid #4ECDC4;
+                        border-left: 4px solid #1e3a8a;
+                        page-break-after: always;
                     }
                     .time-section {
                         margin-bottom: 30px;
                         page-break-inside: avoid;
+                        page-break-after: always;
                     }
                     .time-section h2 {
-                        color: #4ECDC4;
-                        border-bottom: 2px solid #4ECDC4;
+                        color: #1e3a8a;
+                        border-bottom: 2px solid #1e3a8a;
                         padding-bottom: 10px;
+                    }
+                    .summary-section {
+                        page-break-before: always;
+                        margin-top: 40px;
+                        padding-top: 20px;
+                        border-top: 2px solid #dee2e6;
+                    }
+                    @media print {
+                        .weather-summary {
+                            page-break-after: always !important;
+                        }
+                        .time-section {
+                            page-break-inside: avoid !important;
+                            page-break-after: always !important;
+                        }
+                        .summary-section {
+                            page-break-before: always !important;
+                        }
+                        body { 
+                            margin: 20px; 
+                        }
                     }
                     .activity {
                         margin-bottom: 20px;
@@ -253,7 +299,7 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                     }
                     .activity-time {
                         font-weight: bold;
-                        color: #4ECDC4;
+                        color: #1e3a8a;
                     }
                     .activity-cost {
                         background-color: #28a745;
@@ -283,11 +329,21 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                         border-radius: 5px;
                         margin-top: 10px;
                     }
+                    .section-divider {
+                        margin: 30px 0;
+                        text-align: center;
+                    }
+                    .section-divider hr {
+                        border: 1px solid #dee2e6;
+                        margin: 20px 0;
+                        opacity: 0.4;
+                    }
                     .summary-section {
                         background-color: #e9ecef;
                         padding: 20px;
                         border-radius: 8px;
                         margin: 20px 0;
+                        page-break-before: always;
                     }
                     .footer {
                         margin-top: 40px;
@@ -297,10 +353,7 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                         border-top: 1px solid #dee2e6;
                         padding-top: 20px;
                     }
-                    @media print {
-                        body { margin: 20px; }
-                        .time-section { page-break-inside: avoid; }
-                    }
+
                 </style>
             </head>
             <body>
@@ -315,8 +368,11 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                     <p><strong>Recommendations:</strong> ${itinerary.recommendations}</p>
                 </div>
 
-                ${['morning', 'afternoon', 'evening', 'night'].map(timeOfDay => {
+                ${['morning', 'afternoon', 'evening', 'night'].map((timeOfDay) => {
                     if (itinerary[timeOfDay] && itinerary[timeOfDay].length > 0) {
+                        //const sectionClass = timeOfDay === 'night' ? 'time-section night-section' : 'time-section';
+                        //const isLastSection = index === ['morning', 'afternoon', 'evening', 'night'].findIndex(day => itinerary[day] && itinerary[day].length > 0);
+                        
                         return `
                             <div class="time-section">
                                 <h2>${timeOfDay.charAt(0).toUpperCase() + timeOfDay.slice(1)}</h2>
@@ -339,8 +395,15 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                     }
                     return '';
                 }).join('')}
-
-                <div class="summary-section">
+                
+                <div class="section-divider">
+                    <hr style="border: 2px solid #1e3a8a; margin: 40px 0; opacity: 0.6;">
+                    <div style="text-align: center; color: #1e3a8a; font-weight: bold; font-size: 18px; margin: 20px 0;">
+                        📋 Trip Summary
+                    </div>
+                </div>
+                
+                <div>
                     <h3>💰 Cost Summary</h3>
                     <p><strong>Total Estimated Cost:</strong> ${itinerary.total_estimated_cost}</p>
                     
@@ -386,11 +449,11 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                 </h1>
                 <p style={{
                     fontSize: "1.2em",
-                    color: "#6c757d",
+                    color: "black",
                     marginBottom: "30px",
                     textAlign: "center"
                 }}>
-                    Get a personalized day itinerary based on your location and current weather
+                    Get a personalized day itinerary based on your location and current weather (Powered by Gemini AI)
                 </p>
 
                 {/* Error Display */}
@@ -440,10 +503,10 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                                 borderRadius: "8px",
                                 textAlign: "center"
                             }}>
-                                <h4 style={{ margin: "0 0 5px 0", color: "#4ECDC4" }}>📍 Location</h4>
+                                <h4 style={{ margin: "0 0 5px 0", color: "#1e3a8a" }}>📍 Location</h4>
                                 <p style={{ margin: 0, fontSize: "14px" }}>
                                     Lat: {userLocation.lat.toFixed(4)}<br />
-                                    Lng: {userLocation.lng.toFixed(4)}
+                                    Lng: {userLocation.lon.toFixed(4)}
                                 </p>
                             </div>
                             <div style={{
@@ -452,10 +515,12 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                                 borderRadius: "8px",
                                 textAlign: "center"
                             }}>
-                                <h4 style={{ margin: "0 0 5px 0", color: "#4ECDC4" }}>🌡️ Temperature</h4>
+                                <h4 style={{ margin: "0 0 5px 0", color: "#1e3a8a" }}>🌤️ Weather</h4>
                                 <p style={{ margin: 0, fontSize: "14px" }}>
-                                    {Math.round(weatherData.main.temp)}°F<br />
-                                    Feels like {Math.round(weatherData.main.feels_like)}°F
+                                    {weatherData.weather.description}<br />
+                                    Precipitation: {weatherData.weather.rain} in<br />
+                                    Humidity: {weatherData.weather.humidity}%<br />
+                                    Cloud Coverage: {weatherData.weather.cloud_coverage}%<br />
                                 </p>
                             </div>
                             <div style={{
@@ -464,10 +529,10 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                                 borderRadius: "8px",
                                 textAlign: "center"
                             }}>
-                                <h4 style={{ margin: "0 0 5px 0", color: "#4ECDC4" }}>🌤️ Weather</h4>
+                                <h4 style={{ margin: "0 0 5px 0", color: "#1e3a8a" }}>🌡️ Temperature</h4>
                                 <p style={{ margin: 0, fontSize: "14px" }}>
-                                    {weatherData.weather[0].description}<br />
-                                    Humidity: {weatherData.main.humidity}%
+                                    {Math.round(weatherData.weather.temp)}°F<br />
+                                    Feels like: {Math.round(weatherData.weather.feels_like)}°F
                                 </p>
                             </div>
                         </div>
@@ -552,14 +617,19 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                             backgroundColor: "#e9ecef",
                             borderRadius: "4px",
                             overflow: "hidden",
-                            marginBottom: "10px"
+                            marginBottom: "10px",
+                            position: "relative"
                         }}>
                             <div style={{
                                 width: `${loadingProgress}%`,
                                 height: "100%",
                                 backgroundColor: "#4ECDC4",
                                 borderRadius: "4px",
-                                transition: "width 0.3s ease"
+                                transition: "width 0.3s ease",
+                                boxShadow: "0 2px 4px rgba(78, 205, 196, 0.3)",
+                                position: "absolute",
+                                left: "0",
+                                top: "0"
                             }} />
                         </div>
                         
@@ -604,9 +674,9 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                                 padding: "20px",
                                 borderRadius: "8px",
                                 marginBottom: "20px",
-                                borderLeft: "4px solid #4ECDC4"
+                                borderLeft: "4px solid #1e3a8a"
                             }}>
-                                <h3 style={{ margin: "0 0 10px 0", color: "#4ECDC4" }}>
+                                <h3 style={{ margin: "0 0 10px 0", color: "#1e3a8a" }}>
                                     🌤️ Weather Summary
                                 </h3>
                                 <p style={{ margin: "0 0 10px 0" }}>{itinerary.weather_summary}</p>
@@ -658,8 +728,8 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                                     }}>
                                         <h3 style={{
                                             margin: "0 0 20px 0",
-                                            color: "#4ECDC4",
-                                            borderBottom: "2px solid #4ECDC4",
+                                            color: "#1e3a8a",
+                                            borderBottom: "2px solid #1e3a8a",
                                             paddingBottom: "10px",
                                             fontSize: "1.5em"
                                         }}>
@@ -686,7 +756,7 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                                                     }}>
                                                         <span style={{
                                                             fontWeight: "bold",
-                                                            color: "#4ECDC4",
+                                                            color: "#1e3a8a",
                                                             fontSize: "16px"
                                                         }}>
                                                             {activity.time}
@@ -772,8 +842,6 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                             </h3>
                             
                             <div style={{
-                                display: "grid",
-                                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
                                 gap: "20px"
                             }}>
                                 <div style={{
@@ -781,20 +849,21 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                                     backgroundColor: "#f8f9fa",
                                     borderRadius: "8px"
                                 }}>
-                                    <h4 style={{ margin: "0 0 15px 0", color: "#4ECDC4" }}>
+                                    <h4 style={{ margin: "0 0 15px 0", color: "#1e3a8a" }}>
                                         💰 Cost Summary
                                     </h4>
                                     <p style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>
                                         {itinerary.total_estimated_cost}
                                     </p>
                                 </div>
-                                
+                                <br></br>
+
                                 <div style={{
                                     padding: "20px",
                                     backgroundColor: "#f8f9fa",
                                     borderRadius: "8px"
                                 }}>
-                                    <h4 style={{ margin: "0 0 15px 0", color: "#4ECDC4" }}>
+                                    <h4 style={{ margin: "0 0 15px 0", color: "#1e3a8a" }}>
                                         🎒 Packing Suggestions
                                     </h4>
                                     <ul style={{ margin: 0, paddingLeft: "20px" }}>
@@ -804,12 +873,14 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
                                     </ul>
                                 </div>
                                 
+                                <br></br>
+                                
                                 <div style={{
                                     padding: "20px",
                                     backgroundColor: "#f8f9fa",
                                     borderRadius: "8px"
                                 }}>
-                                    <h4 style={{ margin: "0 0 15px 0", color: "#4ECDC4" }}>
+                                    <h4 style={{ margin: "0 0 15px 0", color: "#1e3a8a" }}>
                                         📞 Emergency Contacts
                                     </h4>
                                     <ul style={{ margin: 0, paddingLeft: "20px" }}>

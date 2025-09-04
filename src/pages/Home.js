@@ -76,50 +76,54 @@ const Home = () => {
             //console.log(`Latitude: ${lat}, Longitude: ${long}`);
             //fetch(`https://api.geoapify.com/v1/geocode/search?`)
 
-            fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${position.coords.latitude}&lon=${position.coords.longitude}&apiKey=8d61dbc1cd704ea8acd3dc7b255f9add`)
+            fetch(`http://localhost:3001/api/geolocation/locate?lat=${position.coords.latitude}&lon=${position.coords.longitude}&apiKey=8d61dbc1cd704ea8acd3dc7b255f9add`)
                 .then(response => response.json())
                 .then(data => {
-                    setCity(data.features[0].properties.city);
-                    setState(data.features[0].properties.state_code);
-                    setCountry(data.features[0].properties.country);
+                    setCity(data.data.city);
+                    setState(data.data.state);
+                    setCountry(data.data.country);
                 })
                 .catch(error => console.log(error));
 
             // Make API call to OpenWeatherMap
-            fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${position.coords.latitude}&lon=${position.coords.longitude}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`)
+            //`https://api.openweathermap.org/data/2.5/weather?lat=${position.coords.latitude}&lon=${position.coords.longitude}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`
+            fetch(`http://localhost:3001/api/weather/current?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                 .then(response => response.json())
                 .then(data => {
+                    const weather = data.data.weather;
+                    const wind = data.data.wind;
                     //console.log(data.wind)
-                    setDegreesF(Math.round(data.main.temp));
-                    setFeelsLike(Math.round(data.main.feels_like));
+                    setDegreesF(Math.round(weather.temp));
+                    setFeelsLike(Math.round(weather.feels_like));
                     //console.log(data.wind);
-                    setWindSpeed(data.wind.speed);
-                    setWindAngle(data.wind.deg);
-                    setHumidity(data.main.humidity);
-                    setPressure(data.main.pressure);
+                    setWindSpeed(wind.speed);
+                    setWindAngle(wind.deg);
+                    setHumidity(weather.humidity);
+                    setPressure(weather.pressure);
                     
                     // Set precipitation data (1h or 3h, whichever is available)
-                    if (data.rain) {
+                    /*if (data.rain) {
                         const rain1h = data.rain['1h'] || data.rain['3h'] ||0;
                         setPrecipitation(rain1h);
                     } else {
                         setPrecipitation(0);
-                    }
+                    }*/
+                    setPrecipitation(weather.rain);
                     
                     // Set cloud coverage
-                    setCloudCoverage(data.clouds?.all || 0);
+                    setCloudCoverage(weather.cloud_coverage || 0);
                     
                     //console.log("degrees: " + data.wind.deg);
                     //console.log(Math.round(data.wind.deg/22.5));
-                    if("gust" in data.wind) {
-                        setWindGust(data.wind.gust);
+                    if(wind.gust) {
+                        setWindGust(wind.gust);
                     }
                     else {
                         setWindGust("N/A");
                     }
-                    setWindDirection(windDirectionOptions[Math.round(data.wind.deg/22.5)]);
+                    setWindDirection(windDirectionOptions[Math.round(wind.deg/22.5)]);
 
-                    const weather = data.weather[0];
+                    //const weather = data.weather[0];
                     if(weather.main === "Clouds") {
                         if(weather.id === 801) {
                             setWeatherPicture("fa-solid fa-cloud-sun");
@@ -146,10 +150,10 @@ const Home = () => {
             )
             .catch(error => console.log(error));
 
-            fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`)
+            fetch(`http://localhost:3001/api/weather/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                 .then(response => response.json())
                 .then(data => {
-                    setForecast(data.list);
+                    setForecast(data.data.forecast);
                 })
                 .catch(error => console.log(error));
 
