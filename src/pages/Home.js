@@ -115,7 +115,7 @@ const Home = () => {
                     else {
                         setWindGust("N/A");
                     }
-                    setWindDirection(windDirectionOptions[Math.round(wind.deg/22.5)]);
+                    //setWindDirection(windDirectionOptions[Math.round(wind.deg/22.5)]);
 
                     // Set cloud coverage
                     setCloudCoverage(weather.cloud_coverage || 0);

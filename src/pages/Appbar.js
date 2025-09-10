@@ -2,12 +2,22 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 const Appbar = () => {
+  //list of cities
   const [citiesList, setCitiesList] = useState([]);
+
+  //search query
   const [searchQuery, setSearchQuery] = useState("");
+
+  //loading state for search
   const [isLoading, setIsLoading] = useState(true);
+
+  //show dropdown for search
   const [showDropdown, setShowDropdown] = useState(false);
+
+  //navigate to other pages
   const navigate = useNavigate();
-  
+
+  //fetch all cities and set the cities list
   useEffect(() => {
     setIsLoading(true);
     fetch("http://localhost:8080/weatherCities/AllAllCities")
@@ -22,6 +32,7 @@ const Appbar = () => {
         });
   }, []);
 
+  //handle search submit and navigate to city weather page
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -29,20 +40,24 @@ const Appbar = () => {
     }
   };
 
+  //handle input click and show dropdown
   const handleInputClick = () => {
     setShowDropdown(true);
   };
 
+  //handle city select and navigate to city weather page
   const handleCitySelect = (cityString) => {
     setSearchQuery(cityString);
     setShowDropdown(false);
   };
 
+  //handle input blur and hide dropdown
   const handleInputBlur = () => {
     // Delay hiding dropdown to allow for clicks on dropdown items
     setTimeout(() => setShowDropdown(false), 200);
   };
 
+  //handle input change and show dropdown
   const handleInputChange = (e) => {
     const value = e.target.value;
     setSearchQuery(value);
@@ -56,6 +71,7 @@ const Appbar = () => {
     return cityString.includes(searchLower);
   });
 
+  //limit the number of records to show in the dropdown
   const getRecordLimit = () => {
     return searchQuery.trim() === "" ? 8 : 5;
   };
