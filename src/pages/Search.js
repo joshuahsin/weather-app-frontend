@@ -8,8 +8,10 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import React from "react";
 
 const Search = () => {
+    //add font awesome icons to the library
     library.add(fas, far, fab)
 
+    //availiable weather icons
     const weatherIcons = {
         "Thunderstorm": "fa-solid fa-bolt-lightning",
         "Drizzle": "fa-solid fa-cloud-rain",
@@ -26,32 +28,44 @@ const Search = () => {
         "Tornado": "fa-solid fa-smog"
     }
 
-    const windDirectionOptions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW", "N"];
+    //const windDirectionOptions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW", "N"];
+    
+    //search params to get the city, state, and country from the url
     const [searchParams] = useSearchParams();
 
+    //weather data to display
     const [degreesF, setDegreesF] = useState(0);
     const [feelsLike, setFeelsLike] = useState(0);
-
-    const [windSpeed, setWindSpeed] = useState(0);
-    const [windDirection, setWindDirection] = useState("");
-    const [windAngle, setWindAngle] = useState(0);
-    const [windGust, setWindGust] = useState(0);
     const [humidity, setHumidity] = useState(0);
     const [pressure, setPressure] = useState(0);
     const [precipitation, setPrecipitation] = useState(0);
     const [cloudCoverage, setCloudCoverage] = useState(0);
 
+    //wind data to display
+    const [windSpeed, setWindSpeed] = useState(0);
+    //const [windDirection, setWindDirection] = useState("");
+    const [windAngle, setWindAngle] = useState(0);
+    const [windGust, setWindGust] = useState(0);
+
+    //city, state, and country data to display
     const [city, setCity] = useState("");
     const [state, setState] = useState("");
     const [country, setCountry] = useState("");
 
+    //weather picture to display
     const [weatherPicture, setWeatherPicture] = useState("fa-solid fa-sun");
-    const [weatherDescription, setWeatherDescription] = useState("");
+    //const [weatherDescription, setWeatherDescription] = useState("");
 
+    //save/remove icon to display to save/remove city from weatherCities table
     const [saveRemoveIcon, setSaveRemoveIcon] = useState("fa-solid fa-bookmark");
-    const [forecast, setForecast] = useState([]);
-    const [expandedRows, setExpandedRows] = useState({});
 
+    //forecast data to display
+    const [forecast, setForecast] = useState([]);
+
+    //expanded rows to display for forecast table
+    const [expandedRows, setExpandedRows] = useState({});
+    
+    //function to toggle expanded rows for forecast table
     const toggleRowExpansion = (index) => {
         setExpandedRows(prev => ({
             ...prev,
@@ -59,6 +73,7 @@ const Search = () => {
         }));
     };
 
+    //useEffect to get current location and weather data
     useEffect(() => {
         const location = searchParams.get("city_query");
         if (location) {
@@ -69,6 +84,7 @@ const Search = () => {
                 setState(location_fields[1]);
                 setCountry(location_fields[2]);
                 
+                //fetch weather data for the city
                 fetch(`http://localhost:3001/api/weather/currentByCityState?city=${location}`)
                     .then(response => response.json())
                     .then(data => {
@@ -77,26 +93,23 @@ const Search = () => {
                         const weather = data.data.weather;
                         const wind = data.data.wind;
 
+                        // Set weather data to display
                         setDegreesF(Math.round(weather.temp));
                         setFeelsLike(Math.round(weather.feels_like));
-                        //console.log(data.wind);
-                        setWindSpeed(wind.speed);
-                        setWindAngle(wind.deg);
                         setHumidity(weather.humidity);
                         setPressure(weather.pressure);
-                        
-                        // Set precipitation data (1h or 3h, whichever is available)
                         setPrecipitation(weather.rain);
                         
                         // Set cloud coverage
                         setCloudCoverage(weather.cloud_coverage);
                         
-                        //onsole.log("degrees: " + data.wind.deg);
-                        //console.log(Math.round(data.wind.deg/22.5));
+                        // Set wind speed, angle, and gust data
+                        setWindSpeed(wind.speed);
+                        setWindAngle(wind.deg);
                         setWindGust(wind.gust);
-                        setWindDirection(windDirectionOptions[Math.round(wind.deg/22.5)]);
+                        //setWindDirection(windDirectionOptions[Math.round(wind.deg/22.5)]);
 
-                        //const weather = data.weather[0];
+                        // Set weather picture to display
                         if(weather.main === "Clouds") {
                             if(weather.id === 801) {
                                 setWeatherPicture("fa-solid fa-cloud-sun");
@@ -119,11 +132,11 @@ const Search = () => {
                         else {
                             setWeatherPicture(weatherIcons[weather.main]);
                         }
-                        setWeatherDescription(weather.description);
                     }
                 )
                 .catch(error => console.log(error));
 
+                //fetch and set forecast data for the city
                 fetch(`http://localhost:3001/api/weather/forecastByCityState?city=${location}`)
                     .then(response => response.json())
                     .then(data => {
@@ -134,6 +147,7 @@ const Search = () => {
         }
     }, [searchParams])
     
+    //useEffect to check if the city is in the weatherCities table
     useEffect(() => {
         if(city && state) {
             fetch(`http://localhost:8080/weatherCities/getCityByCityState?city=${city}&state=${state}`)
@@ -141,6 +155,7 @@ const Search = () => {
                 .then(data => {
                     //onsole.log(data);
                     if(data === true) {
+                        //set save/remove icon to display to save/remove city from weatherCities table
                         setSaveRemoveIcon("fa-solid fa-minus");
                     }
                 })
@@ -148,23 +163,28 @@ const Search = () => {
         }
     }, [city, state]);
 
+    //div style for forecast table
     const divStyle = {
         borderSpacing: "50px"
     };
 
+    //function to handle save/remove click
     const handleSaveRemoveClick = () => {
         if(saveRemoveIcon === 'fa-solid fa-bookmark') {
+            //add city to weatherCities table
             fetch('http://localhost:8080/weatherCities/addCity', {method: 'POST', headers: {'Content-Type': 'application/json'},body: JSON.stringify({"city": city, "state": state, "country": country})})
                 .then(setSaveRemoveIcon("fa-solid fa-minus"))
                 .catch(error => console.log(error));
         }
         else {
+            //delete city from weatherCities table
             fetch(`http://localhost:8080/weatherCities/deleteCityByCityState?city=${city}&state=${state}`, {method: 'DELETE'})
                 .then(setSaveRemoveIcon("fa-solid fa-bookmark"))
                 .catch(error => console.log(error))
         }
     }
 
+    //function to get weather color for weather picture
     const getWeatherColor = (weatherType) => {
         switch(weatherType) {
             case "fa-solid fa-sun": return "#FFD700"; // Gold for sun
@@ -175,6 +195,7 @@ const Search = () => {
         }
     }
 
+    //function to get forecast image
     const getForecastImage = (weather) => {
         if(weather.main === "Clouds") {
             if(weather.id === 801) {
