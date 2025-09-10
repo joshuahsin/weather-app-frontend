@@ -8,8 +8,10 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import './MyCities.css'
 
 const MyCities = () => {
+    //Add font awesome icons to the library
     library.add(fas, far, fab)
-    
+
+    //availiable weather icons
     const weatherIcons = {
         "Thunderstorm": "fa-solid fa-bolt-lightning",
         "Drizzle": "fa-solid fa-cloud-rain",
@@ -26,21 +28,46 @@ const MyCities = () => {
         "Tornado": "fa-solid fa-smog"
     }
 
+    //my cities data
     const [myCities, setMyCities] = useState([]);
+
+    //navigate to other pages
     const navigate = useNavigate();
 
+    //show pop up weatherdata for saved cities (when the user hovers over a city)
     const [showPopup, setShowPopup] = useState(false);
+
+    //hovered row index to show the weather data for the city
     const [hoveredRow, setHoveredRow] = useState(0);
+
+    //weather temperature data to display in the pop up
     const [weatherPopup, setWeatherPopup] = useState(0);
+
+    //weather picture to display in the pop up
     const [weatherPicture, setWeatherPicture] = useState("fa-solid fa-sun");
+
+    //search input to search for cities to add to my cities
     const [searchInput, setSearchInput] = useState("");
+
+    //show dropdown for search to add to my cities
     const [showDropdown, setShowDropdown] = useState(false);
+
+    //show delete button to delete cities from my cities
     const [showDelete, setShowDelete] = useState(false)
+
+    //show edit text on edit/save changes button to edit my cities
     const [showEditText, setShowEditText] = useState("Edit My Cities")
+
+    //show search button to search for cities to add to my cities
     const [showSearch, setShowSearch] = useState(false);
+
+    //show edit updates when the user edits or deletes cities
     const [editUpdates, setEditUpdates] = useState("");
+
+    //all cities data
     const [allCities, setAllCities] = useState([]);
 
+    //fetch all cities and set the cities list
     useEffect(() => {
         fetch("http://localhost:8080/weatherCities/AllAllCities")
             .then(response => response.json())
@@ -50,6 +77,7 @@ const MyCities = () => {
             .catch(error => console.log(error));
     }, []);
 
+    //fetch my cities and set the my cities search results when the user searches for cities to add to my cities
     useEffect(() => {
         fetch("http://localhost:8080/weatherCities/AllCities")
             .then(response => response.json())
@@ -59,21 +87,27 @@ const MyCities = () => {
             .catch(error => console.log(error));
     }, [showDelete, editUpdates]);
 
+    //handle row click and navigate to city weather page
     const handleRowClick = (city) => {
         navigate(`/search/?city_query=${city.city},${city.state},${city.country}`)
     }
 
+    //handle mouse enter and show the weather data for the city
     const handleMouseEnter = (city, index) => {
+        //show the weather data for the city
         setShowPopup(true);
         setHoveredRow(index);
 
+        //fetch weather data for the city
         fetch(`http://localhost:3001/api/weather/currentByCityState?city=${city.city},${city.state},${city.country}`)
             .then(response => response.json())
             .then(data => {
-                //console.log(data.data);
+                //set weather temperature data to display in the pop up
                 setWeatherPopup(Math.round(data.data.weather.temp));
                 
                 const weather = data.data.weather;
+
+                //set weather picture to display in the pop up
                 if(weather.main === "Clouds") {
                     if(weather.id === 801) {
                         setWeatherPicture("fa-solid fa-cloud-sun");
@@ -100,16 +134,22 @@ const MyCities = () => {
             .catch(error => console.log(error));
     };
 
+    //handle mouse leave and hide the weather data for the city
     const handleMouseLeave = () => {
         setShowPopup(false);
     };
 
+    //handle edit click and show the edit/save changes button
     const handleEditClick = () => {
+        //if the delete buttons are not shown, set the list into edit mode
         if(showDelete === false) {
+            //show the delete buttons
             setShowDelete(true);
+            //show the save changes button to save the changes
             setShowEditText("Save Changes");
         }
         else {
+            //hide the delete buttons, set the list into non-editing mode, and hide the search button for adding cities
             setEditUpdates("");
             setShowDelete(false);
             setShowEditText("Edit My Cities");
@@ -117,16 +157,19 @@ const MyCities = () => {
         }
     }
 
+    //handle delete click and delete the city from the my cities list, set the edit updates to show the deleted city
     const deleteCity = (city, state) => {
         fetch(`http://localhost:8080/weatherCities/deleteCityByCityState?city=${city}&state=${state}`, {method: 'DELETE'})
             .then(setEditUpdates(editUpdates + "\n" + `Deleted ${city}, ${state}`))
             .catch(error => console.log(error))
     }
 
+    //handle add click and show the search button to search for cities to add to my cities
     const handleAddClick = () => {
         setShowSearch(true);
     }
 
+    //handle add city click and add the city to the my cities list, set the edit updates to show the added city
     const handleAddCity = (event) => {
         event.preventDefault();
         console.log(event.target[0].value);
@@ -136,20 +179,24 @@ const MyCities = () => {
             .catch(error => console.log(error));
     }
 
+    //handle input click and show the dropdown for search for cities to add to my cities
     const handleInputClick = () => {
         setShowDropdown(true);
     };
 
+    //handle city select and set the search input to the selected city
     const handleCitySelect = (cityString) => {
         setSearchInput(cityString);
         setShowDropdown(false);
     };
 
+    //handle input blur and hide the dropdown for search for cities to add to my cities
     const handleInputBlur = () => {
         // Delay hiding dropdown to allow for clicks on dropdown items
         setTimeout(() => setShowDropdown(false), 200);
     };
 
+    //handle input change and show the dropdown for search for cities to add to my cities
     const handleInputChange = (e) => {
         const value = e.target.value;
         setSearchInput(value);
