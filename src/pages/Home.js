@@ -8,8 +8,10 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import React from "react";
 
 const Home = () => {
+    //add icons to the library
     library.add(fas, far, fab)
 
+    //availiable weather icons
     const weatherIcons = {
         "Thunderstorm": "fa-solid fa-bolt-lightning",
         "Drizzle": "fa-solid fa-cloud-rain",
@@ -26,34 +28,41 @@ const Home = () => {
         "Tornado": "fa-solid fa-smog"
     }
 
-    const windDirectionOptions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW", "N"];
+    //wind direction options
+    //const windDirectionOptions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW", "N"];
 
-    //const [lat, setLat] = useState(0);
-    //const [long, setLong] = useState(0);
-
+    //weather data to display
     const [degreesF, setDegreesF] = useState(0);
     const [feelsLike, setFeelsLike] = useState(0);
-
-    const [windSpeed, setWindSpeed] = useState(0);
-    const [windDirection, setWindDirection] = useState("");
-    const [windAngle, setWindAngle] = useState(0);
     const [windGust, setWindGust] = useState(0);
     const [humidity, setHumidity] = useState(0);
     const [pressure, setPressure] = useState(0);
     const [precipitation, setPrecipitation] = useState(0);
     const [cloudCoverage, setCloudCoverage] = useState(0);
 
+    //wind data to display
+    const [windSpeed, setWindSpeed] = useState(0);
+    //const [windDirection, setWindDirection] = useState("");
+    const [windAngle, setWindAngle] = useState(0);
+
+    //city, state, and country data to display
     const [city, setCity] = useState("");
     const [state, setState] = useState("");
     const [country, setCountry] = useState("");
 
+    //forecast data to display
     const [forecast, setForecast] = useState([]);
 
+    //weather picture to display
     const [weatherPicture, setWeatherPicture] = useState("fa-solid fa-sun");
 
+    //save/remove icon to display to save/remove city from weatherCities table
     const [saveRemoveIcon, setSaveRemoveIcon] = useState("fa-solid fa-bookmark");
+
+    //expanded rows to display for forecast table
     const [expandedRows, setExpandedRows] = useState({});
 
+    //function to toggle expanded rows for forecast table
     const toggleRowExpansion = (index) => {
         setExpandedRows(prev => ({
             ...prev,
@@ -61,6 +70,7 @@ const Home = () => {
         }));
     };
 
+    //useEffect to get current location and weather data
     useEffect(() => {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(showPosition);
@@ -70,12 +80,7 @@ const Home = () => {
         }
 
         function showPosition(position) {
-            //setLat(position.coords.latitude);
-            //setLong(position.coords.longitude);
-            //setLocation({ latitude, longitude });
-            //console.log(`Latitude: ${lat}, Longitude: ${long}`);
-            //fetch(`https://api.geoapify.com/v1/geocode/search?`)
-
+            //fetch city, state, and country data from geolocation API
             fetch(`http://localhost:3001/api/geolocation/locate?lat=${position.coords.latitude}&lon=${position.coords.longitude}&apiKey=8d61dbc1cd704ea8acd3dc7b255f9add`)
                 .then(response => response.json())
                 .then(data => {
@@ -85,36 +90,25 @@ const Home = () => {
                 })
                 .catch(error => console.log(error));
 
-            // Make API call to OpenWeatherMap
-            //`https://api.openweathermap.org/data/2.5/weather?lat=${position.coords.latitude}&lon=${position.coords.longitude}&appid=c0c74ef8c6161ab2a5bacffaac11ea1d&units=imperial`
+            // Make API call to OpenWeatherMap to get current weather data
             fetch(`http://localhost:3001/api/weather/current?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                 .then(response => response.json())
                 .then(data => {
+                    //get weather and wind data from response
                     const weather = data.data.weather;
                     const wind = data.data.wind;
-                    //console.log(data.wind)
+
+                    //set weather data to display
                     setDegreesF(Math.round(weather.temp));
                     setFeelsLike(Math.round(weather.feels_like));
-                    //console.log(data.wind);
-                    setWindSpeed(wind.speed);
-                    setWindAngle(wind.deg);
                     setHumidity(weather.humidity);
                     setPressure(weather.pressure);
-                    
-                    // Set precipitation data (1h or 3h, whichever is available)
-                    /*if (data.rain) {
-                        const rain1h = data.rain['1h'] || data.rain['3h'] ||0;
-                        setPrecipitation(rain1h);
-                    } else {
-                        setPrecipitation(0);
-                    }*/
+
+                    //set wind and precipitation data to display
+                    setWindSpeed(wind.speed);
+                    setWindAngle(wind.deg);
                     setPrecipitation(weather.rain);
                     
-                    // Set cloud coverage
-                    setCloudCoverage(weather.cloud_coverage || 0);
-                    
-                    //console.log("degrees: " + data.wind.deg);
-                    //console.log(Math.round(data.wind.deg/22.5));
                     if(wind.gust) {
                         setWindGust(wind.gust);
                     }
@@ -123,7 +117,10 @@ const Home = () => {
                     }
                     setWindDirection(windDirectionOptions[Math.round(wind.deg/22.5)]);
 
-                    //const weather = data.weather[0];
+                    // Set cloud coverage
+                    setCloudCoverage(weather.cloud_coverage || 0);
+
+                    //set weather picture to display
                     if(weather.main === "Clouds") {
                         if(weather.id === 801) {
                             setWeatherPicture("fa-solid fa-cloud-sun");
@@ -150,6 +147,7 @@ const Home = () => {
             )
             .catch(error => console.log(error));
 
+            //fetch and set forecast data from OpenWeatherMap
             fetch(`http://localhost:3001/api/weather/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                 .then(response => response.json())
                 .then(data => {
@@ -166,7 +164,6 @@ const Home = () => {
             fetch(`http://localhost:8080/weatherCities/getCityByCityState?city=${city}&state=${state}`)
                 .then(response => response.json())
                 .then(data => {
-                    //onsole.log(data);
                     if(data === true) {
                         setSaveRemoveIcon("fa-solid fa-minus");
                     }
@@ -175,11 +172,12 @@ const Home = () => {
         }
     }, [city, state]);
 
+    //div style for forecast table
     const divStyle = {
         borderSpacing: "50px"
     };
-    /*img src={images[weatherPicture]} height="80%" width="80%"/>*/
 
+    //function to handle save/remove click
     const handleSaveRemoveClick = () => {
         if(saveRemoveIcon === 'fa-solid fa-bookmark') {
             fetch('http://localhost:8080/weatherCities/addCity', {method: 'POST', headers: {'Content-Type': 'application/json'},body: JSON.stringify({"city": city, "state": state, "country": country})})
@@ -187,12 +185,14 @@ const Home = () => {
                 .catch(error => console.log(error));
         }
         else {
+            //delete city from weatherCities table
             fetch(`http://localhost:8080/weatherCities/deleteCityByCityState?city=${city}&state=${state}`, {method: 'DELETE'})
                 .then(setSaveRemoveIcon("fa-solid fa-bookmark"))
                 .catch(error => console.log(error))
         }
     }
 
+    //function to get weather color
     const getWeatherColor = (weatherType) => {
         switch(weatherType) {
             case "fa-solid fa-sun": return "#FFD700"; // Gold for sun
@@ -203,6 +203,7 @@ const Home = () => {
         }
     }
 
+    //function to get forecast image
     const getForecastImage = (weather) => {
         if(weather.main === "Clouds") {
             if(weather.id === 801) {
