@@ -2,15 +2,21 @@ import { useEffect, useState } from 'react';
 import { GoogleGenAI } from "@google/genai";
 
 const ItineraryGenerator = () => {
-    /*const ai = new GoogleGenAI({
-        apiKey: "AIzaSyCGhP9nCUnA9gap0qdjJzrTQFGQZveGUIQ"
-    });*/
 
+    //user location by latitude and longitude
     const [userLocation, setUserLocation] = useState(null);
     const [weatherData, setWeatherData] = useState(null);
+
+    //itinerary data
     const [itinerary, setItinerary] = useState(null);
+
+    //shows the loading step
     const [loadingStep, setLoadingStep] = useState('');
+
+    //loading state (true or false)
     const [loading, setLoading] = useState(false);
+
+    //loading progress
     const [loadingProgress, setLoadingProgress] = useState(0);
     const [error, setError] = useState(null);
 
@@ -22,8 +28,6 @@ const ItineraryGenerator = () => {
                     setUserLocation({
                         lat: position.coords.latitude,
                         lon: position.coords.longitude,
-                        //city: position.coords.city,
-                        //state: position.coords.state,
                     });
                 },
                 (error) => {
@@ -35,13 +39,14 @@ const ItineraryGenerator = () => {
         }
     }, []);
 
-    // Fetch weather data when location is available
+    // Fetch weather data with coordinateswhen location is available
     useEffect(() => {
         if (userLocation) {
             fetchWeatherData();
         }
     }, [userLocation]);
 
+    // Fetch weather data with coordinates
     const fetchWeatherData = async () => {
         try {
             setLoadingStep('Fetching current weather data...');
@@ -55,6 +60,7 @@ const ItineraryGenerator = () => {
         }
     };
 
+    // Generate itinerary using Google GenAI
     const generateItinerary = async () => {
         if (!userLocation || !weatherData) {
             setError('Location and weather data are required to generate an itinerary.');
@@ -102,8 +108,10 @@ const ItineraryGenerator = () => {
             setLoadingProgress(60);
             setLoadingStep('AI is generating your personalized itinerary...');
 
-            console.log("userLocation", userLocation);
-            console.log("weatherSummary", weatherSummary);
+            //console.log("userLocation", userLocation);
+            //console.log("weatherSummary", weatherSummary);
+
+            // Fetch itinerary using Google GenAI
             fetch(`http://localhost:3001/api/ai/itinerary`, {
                     method: 'POST',
                     headers: {
@@ -115,6 +123,7 @@ const ItineraryGenerator = () => {
                 })
                 .then(response => response.json())
                 .then(data => {
+                    //set itinerary data and complete loading
                     setItinerary(data.data.itinerary);
                     setLoadingProgress(100);
                     setLoadingStep('Itinerary generated successfully!');
@@ -128,83 +137,6 @@ const ItineraryGenerator = () => {
                 .catch(error => {
                     console.error('Error fetching itinerary:', error);
                 });
-            /*const prompt = `Create a detailed, personalized travel itinerary for someone currently at coordinates ${userLocation.lat}, ${userLocation.lng} on ${currentDay} at ${currentTime}.
-
-Current Weather Conditions:
-- Temperature: ${weatherSummary.temperature}°F (feels like ${weatherSummary.feels_like}°F)
-- Weather: ${weatherSummary.description}
-- Humidity: ${weatherSummary.humidity}%
-- Wind Speed: ${weatherSummary.wind_speed} mph
-- Visibility: ${weatherSummary.visibility} km
-- Sunrise: ${weatherSummary.sunrise}
-- Sunset: ${weatherSummary.sunset}
-
-Requirements:
-1. Create a full-day itinerary (morning, afternoon, evening, night) appropriate for the current weather
-2. Include 8-12 activities/attractions that are weather-appropriate
-3. Consider the current time and remaining daylight hours
-4. Mix indoor and outdoor activities based on weather conditions
-5. Include practical details like travel time, costs, and tips
-6. Suggest local restaurants, cafes, and food options
-7. Include cultural, historical, and entertainment options
-8. Consider accessibility and family-friendly options
-
-Return ONLY a valid JSON object with this structure:
-{
-  "itinerary_title": "string",
-  "weather_summary": "string",
-  "recommendations": "string",
-  "morning": [
-    {
-      "time": "string",
-      "activity": "string",
-      "location": "string",
-      "description": "string",
-      "duration": "string",
-      "cost": "string",
-      "weather_appropriate": "boolean",
-      "tips": "string"
-    }
-  ],
-  "afternoon": [...],
-  "evening": [...],
-  "night": [...],
-  "total_estimated_cost": "string",
-  "packing_suggestions": ["string"],
-  "emergency_contacts": ["string"]
-}
-
-Do not include any markdown formatting, code blocks, or additional text. Just the raw JSON object.`;*/
-
-            //setLoadingProgress(60);
-            //setLoadingStep('AI is generating your personalized itinerary...');
-
-            /*const response = await ai.models.generateContent({
-                model: "gemini-2.5-flash",
-                contents: prompt
-            });*/
-
-            //setLoadingProgress(80);
-            //setLoadingStep('Processing AI response...');
-
-            /*let responseText = response.text;
-
-            // Clean up the response if it contains markdown formatting
-            if (responseText.includes('```json')) {
-                responseText = responseText.replace(/```json\n?/g, '').replace(/```\n?/g, '');
-            }
-            if (responseText.includes('```')) {
-                responseText = responseText.replace(/```\n?/g, '');
-            }
-
-            responseText = responseText.trim();
-            console.log('Raw AI response:', responseText);*/
-
-            //setLoadingProgress(90);
-            //setLoadingStep('Finalizing itinerary...');
-
-            /*const parsedItinerary = JSON.parse(responseText);
-            setItinerary(parsedItinerary);*/
 
         } catch (error) {
             console.error('Error generating itinerary:', error);
@@ -214,6 +146,7 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
         }
     };
 
+    // Export itinerary as PDF
     const exportItinerary = () => {
         if (!itinerary) return;
 
@@ -222,6 +155,7 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
         const dateString = now.toLocaleDateString();
         const timeString = now.toLocaleTimeString();
 
+        // Create the HTML content for the PDF
         const htmlContent = `
             <!DOCTYPE html>
             <html>
@@ -426,9 +360,13 @@ Do not include any markdown formatting, code blocks, or additional text. Just th
             </html>
         `;
 
+        // Write the HTML content to the PDF
         printWindow.document.write(htmlContent);
+        // Close the PDF
         printWindow.document.close();
+        // Print the PDF
         printWindow.onload = function() {
+            // Print the PDF
             printWindow.print();
             printWindow.close();
         };
