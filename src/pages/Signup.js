@@ -1,197 +1,138 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import './Auth.css';
 
-const Signup = () => {
-    const [username, setUsername] = useState("");
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
-    const [error, setError] = useState("");
-    const [isLoading, setIsLoading] = useState(false);
-    const navigate = useNavigate();
+const SignUp = () => {
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: '',
+    confirmPassword: ''
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const { signup } = useAuth();
 
-    const handleSignup = async (e) => {
-        e.preventDefault();
-        setError("");
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+    setError(''); // Clear error when user starts typing
+  };
 
-        if (password !== confirmPassword) {
-            setError("Passwords do not match.");
-            return;
-        }
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
 
-        setIsLoading(true);
+    // Validate passwords match
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match');
+      setIsLoading(false);
+      return;
+    }
 
-        try {
-            const res = await fetch('http://localhost:8080/weatherCities/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, email, password, role: 'USER' })
-            });
+    // Validate password length
+    if (formData.password.length < 6) {
+      setError('Password must be at least 6 characters long');
+      setIsLoading(false);
+      return;
+    }
 
-            if (res.ok) {
-                navigate('/verifyEmail', { state: { email } });
-            } else {
-                const errorData = await res.json().catch(() => ({}));
-                const detail = errorData.detail || errorData.message || "";
-                if (res.status === 409) {
-                    setError(detail || "Username or email is already in use.");
-                } else {
-                    setError(detail || "Registration failed. Please try again.");
-                }
-            }
-        } catch (err) {
-            setError("Unable to connect to server.");
-        } finally {
-            setIsLoading(false);
-        }
-    };
+    try {
+      await signup(formData.username, formData.email, formData.password, "USER");
+      navigate('/');
+    } catch (err) {
+      setError(err.message || 'Sign up failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    const inputStyle = {
-        width: "100%",
-        fontSize: "16px",
-        padding: "12px",
-        border: "2px solid #dee2e6",
-        borderRadius: "8px",
-        outline: "none",
-        boxSizing: "border-box",
-        transition: "border-color 0.3s ease"
-    };
-
-    const labelStyle = {
-        display: "block",
-        marginBottom: "6px",
-        fontWeight: "bold",
-        color: "#212529",
-        fontSize: "15px"
-    };
-
-    return (
-        <div style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            minHeight: "100vh",
-            padding: "20px"
-        }}>
-            <div style={{
-                backgroundColor: "white",
-                padding: "40px",
-                borderRadius: "12px",
-                boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
-                border: "2px solid #dee2e6",
-                width: "100%",
-                maxWidth: "420px"
-            }}>
-                <h1 style={{
-                    fontSize: "2.5em",
-                    fontWeight: "bold",
-                    color: "#212529",
-                    textShadow: "2px 2px 4px rgba(0,0,0,0.1)",
-                    textAlign: "center",
-                    marginBottom: "30px"
-                }}>
-                    Sign Up
-                </h1>
-
-                {error && (
-                    <div style={{
-                        backgroundColor: "#f8d7da",
-                        color: "#721c24",
-                        padding: "12px 16px",
-                        borderRadius: "8px",
-                        marginBottom: "20px",
-                        border: "1px solid #f5c6cb",
-                        fontSize: "15px"
-                    }}>
-                        {error}
-                    </div>
-                )}
-
-                <form onSubmit={handleSignup}>
-                    <div style={{ marginBottom: "20px" }}>
-                        <label style={labelStyle}>Username</label>
-                        <input
-                            type="text"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            required
-                            style={inputStyle}
-                            onFocus={(e) => e.target.style.borderColor = '#007bff'}
-                            onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
-                        />
-                    </div>
-
-                    <div style={{ marginBottom: "20px" }}>
-                        <label style={labelStyle}>Email</label>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                            style={inputStyle}
-                            onFocus={(e) => e.target.style.borderColor = '#007bff'}
-                            onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
-                        />
-                    </div>
-
-                    <div style={{ marginBottom: "20px" }}>
-                        <label style={labelStyle}>Password</label>
-                        <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                            style={inputStyle}
-                            onFocus={(e) => e.target.style.borderColor = '#007bff'}
-                            onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
-                        />
-                    </div>
-
-                    <div style={{ marginBottom: "28px" }}>
-                        <label style={labelStyle}>Confirm Password</label>
-                        <input
-                            type="password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            required
-                            style={inputStyle}
-                            onFocus={(e) => e.target.style.borderColor = '#007bff'}
-                            onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={isLoading}
-                        style={{
-                            width: "100%",
-                            fontSize: "18px",
-                            padding: "12px",
-                            border: "none",
-                            borderRadius: "8px",
-                            backgroundColor: isLoading ? "#6c757d" : "#007bff",
-                            color: "white",
-                            cursor: isLoading ? "not-allowed" : "pointer",
-                            fontWeight: "bold",
-                            transition: "all 0.3s ease",
-                            boxShadow: "0 2px 4px rgba(0,0,0,0.2)"
-                        }}
-                        onMouseEnter={(e) => { if (!isLoading) { e.target.style.backgroundColor = '#0056b3'; e.target.style.transform = 'scale(1.02)'; } }}
-                        onMouseLeave={(e) => { if (!isLoading) { e.target.style.backgroundColor = '#007bff'; e.target.style.transform = 'scale(1)'; } }}
-                    >
-                        {isLoading ? "Signing up..." : "Sign Up"}
-                    </button>
-                </form>
-
-                <p style={{ textAlign: "center", marginTop: "24px", color: "#6c757d", fontSize: "15px" }}>
-                    Already have an account?{' '}
-                    <Link to="/login" style={{ color: "#007bff", textDecoration: "none", fontWeight: "bold" }}>
-                        Login
-                    </Link>
-                </p>
-            </div>
+  return (
+    <div className="auth-container">
+      <div className="auth-card">
+        <h2 className="auth-title">Create Account</h2>
+        <p className="auth-subtitle">Join us to start your weather journey</p>
+        
+        {error && <div className="error-message">{error}</div>}
+        
+        <form onSubmit={handleSubmit} className="auth-form">
+          <div className="form-group">
+            <label htmlFor="username" className="form-label">Username</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              value={formData.username}
+              onChange={handleChange}
+              required
+              className="form-input"
+              placeholder="Enter your username"
+            />
+          </div>
+          
+          <div className="form-group">
+            <label htmlFor="email" className="form-label">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              className="form-input"
+              placeholder="Enter your email"
+            />
+          </div>
+          
+          <div className="form-group">
+            <label htmlFor="password" className="form-label">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              className="form-input"
+              placeholder="Create a password"
+            />
+          </div>
+          
+          <div className="form-group">
+            <label htmlFor="confirmPassword" className="form-label">Confirm Password</label>
+            <input
+              type="password"
+              id="confirmPassword"
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              required
+              className="form-input"
+              placeholder="Confirm your password"
+            />
+          </div>
+          
+          <button 
+            type="submit" 
+            disabled={isLoading}
+            className="auth-button"
+          >
+            {isLoading ? 'Creating Account...' : 'Sign Up'}
+          </button>
+        </form>
+        
+        <div className="auth-footer">
+          <p>Already have an account? <Link to="/login" className="auth-link">Sign in</Link></p>
         </div>
-    );
+      </div>
+    </div>
+  );
 };
 
-export default Signup;
+export default SignUp;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
 
 const Appbar = () => {
   const storedUser = localStorage.getItem('user');
@@ -24,6 +25,9 @@ const Appbar = () => {
 
   //navigate to other pages
   const navigate = useNavigate();
+  
+  //authentication
+  const { user, logout } = useAuth();
 
   //fetch all cities and set the cities list
   useEffect(() => {
@@ -82,6 +86,12 @@ const Appbar = () => {
   //limit the number of records to show in the dropdown
   const getRecordLimit = () => {
     return searchQuery.trim() === "" ? 8 : 5;
+  };
+
+  //handle logout
+  const handleLogout = () => {
+    logout();
+    navigate('/');
   };
 
   return (
@@ -154,6 +164,108 @@ const Appbar = () => {
             onMouseLeave={(e) => e.target.style.color = '#212529'}
             >Itinerary</Link>
         </div>
+        
+        {/* Authentication Section */}
+        <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "16px",
+            marginRight: "20px"
+        }}>
+            {user ? (
+                <div style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px"
+                }}>
+                    <span style={{
+                        fontSize: '16px',
+                        color: '#495057',
+                        fontWeight: '500'
+                    }}>
+                        Welcome, {user.firstName || user.email}
+                    </span>
+                    <button
+                        onClick={handleLogout}
+                        style={{
+                            background: 'transparent',
+                            border: '2px solid #dc3545',
+                            color: '#dc3545',
+                            padding: '8px 16px',
+                            borderRadius: '6px',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            transition: 'all 0.3s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.target.style.backgroundColor = '#dc3545';
+                            e.target.style.color = 'white';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.target.style.backgroundColor = 'transparent';
+                            e.target.style.color = '#dc3545';
+                        }}
+                    >
+                        Logout
+                    </button>
+                </div>
+            ) : (
+                <div style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px"
+                }}>
+                    <Link 
+                        to="/login"
+                        style={{
+                            textDecoration: 'none',
+                            fontSize: '16px',
+                            fontWeight: '600',
+                            color: '#007bff',
+                            padding: '8px 16px',
+                            borderRadius: '6px',
+                            border: '2px solid #007bff',
+                            transition: 'all 0.3s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.target.style.backgroundColor = '#007bff';
+                            e.target.style.color = 'white';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.target.style.backgroundColor = 'transparent';
+                            e.target.style.color = '#007bff';
+                        }}
+                    >
+                        Login
+                    </Link>
+                    <Link 
+                        to="/signup"
+                        style={{
+                            textDecoration: 'none',
+                            fontSize: '16px',
+                            fontWeight: '600',
+                            color: 'white',
+                            backgroundColor: '#007bff',
+                            padding: '8px 16px',
+                            borderRadius: '6px',
+                            transition: 'all 0.3s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.target.style.backgroundColor = '#0056b3';
+                            e.target.style.transform = 'translateY(-1px)';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.target.style.backgroundColor = '#007bff';
+                            e.target.style.transform = 'translateY(0)';
+                        }}
+                    >
+                        Sign Up
+                    </Link>
+                </div>
+            )}
+        </div>
+        
         <form onSubmit={handleSearchSubmit} style={{position: 'relative'}}>
             <input 
                 type="search" 
