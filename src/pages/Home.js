@@ -59,6 +59,9 @@ const Home = () => {
     //save/remove icon to display to save/remove city from weatherCities table
     const [saveRemoveIcon, setSaveRemoveIcon] = useState("fa-solid fa-bookmark");
 
+    //city id from the master cities list, used for savedCity operations
+    const [cityId, setCityId] = useState(null);
+
     //expanded rows to display for forecast table
     const [expandedRows, setExpandedRows] = useState({});
 
@@ -161,11 +164,13 @@ const Home = () => {
     // Separate useEffect for the save/remove icon check
     useEffect(() => {
         if(city && state) {
-            fetch(`http://localhost:8080/weatherCities/getCityByCityState?city=${city}&state=${state}`)
+            fetch(`http://localhost:8080/weatherCities/savedCities/1`)
                 .then(response => response.json())
                 .then(data => {
-                    if(data === true) {
+                    const found = data.find(sc => sc.city.city === city && sc.city.state === state);
+                    if(found) {
                         setSaveRemoveIcon("fa-solid fa-minus");
+                        setCityId(found.city.id);
                     }
                 })
                 .catch(error => console.log(error));
@@ -180,14 +185,24 @@ const Home = () => {
     //function to handle save/remove click
     const handleSaveRemoveClick = () => {
         if(saveRemoveIcon === 'fa-solid fa-bookmark') {
-            fetch('http://localhost:8080/weatherCities/addCity', {method: 'POST', headers: {'Content-Type': 'application/json'},body: JSON.stringify({"city": city, "state": state, "country": country})})
-                .then(setSaveRemoveIcon("fa-solid fa-minus"))
+            fetch('http://localhost:8080/weatherCities/cities')
+                .then(r => r.json())
+                .then(data => {
+                    const found = data.find(c => c.city === city && c.state === state);
+                    if(found) {
+                        fetch(`http://localhost:8080/weatherCities/savedCity?userId=1&cityId=${found.id}`, {method: 'POST'})
+                            .then(() => {
+                                setCityId(found.id);
+                                setSaveRemoveIcon("fa-solid fa-minus");
+                            })
+                            .catch(error => console.log(error));
+                    }
+                })
                 .catch(error => console.log(error));
         }
         else {
-            //delete city from weatherCities table
-            fetch(`http://localhost:8080/weatherCities/deleteCityByCityState?city=${city}&state=${state}`, {method: 'DELETE'})
-                .then(setSaveRemoveIcon("fa-solid fa-bookmark"))
+            fetch(`http://localhost:8080/weatherCities/savedCityByUserAndCity?userId=1&cityId=${cityId}`, {method: 'DELETE'})
+                .then(() => setSaveRemoveIcon("fa-solid fa-bookmark"))
                 .catch(error => console.log(error))
         }
     }

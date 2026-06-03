@@ -20,7 +20,7 @@ const Appbar = () => {
   //fetch all cities and set the cities list
   useEffect(() => {
     setIsLoading(true);
-    fetch("http://localhost:8080/weatherCities/AllAllCities")
+    fetch("http://localhost:8080/weatherCities/cities")
         .then(response => response.json())
         .then(city_data => {
           setCitiesList(city_data);
@@ -188,7 +188,7 @@ const Appbar = () => {
               }}>
                 {filteredCities.slice(0, getRecordLimit()).map((city, index) => (
                   <div 
-                    key={city.city_id || index} 
+                    key={city.id || index}
                     onClick={() => handleCitySelect(`${city.city},${city.state},${city.country}`)}
                     style={{
                       padding: '12px 16px',

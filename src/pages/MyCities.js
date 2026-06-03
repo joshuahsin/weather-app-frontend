@@ -69,7 +69,7 @@ const MyCities = () => {
 
     //fetch all cities and set the cities list
     useEffect(() => {
-        fetch("http://localhost:8080/weatherCities/AllAllCities")
+        fetch("http://localhost:8080/weatherCities/cities")
             .then(response => response.json())
             .then(city_data => {
                 setAllCities(city_data);
@@ -79,7 +79,7 @@ const MyCities = () => {
 
     //fetch my cities and set the my cities search results when the user searches for cities to add to my cities
     useEffect(() => {
-        fetch("http://localhost:8080/weatherCities/AllCities")
+        fetch("http://localhost:8080/weatherCities/savedCities/1")
             .then(response => response.json())
             .then(city_data => {
                 setMyCities(city_data);
@@ -158,8 +158,8 @@ const MyCities = () => {
     }
 
     //handle delete click and delete the city from the my cities list, set the edit updates to show the deleted city
-    const deleteCity = (city, state) => {
-        fetch(`http://localhost:8080/weatherCities/deleteCityByCityState?city=${city}&state=${state}`, {method: 'DELETE'})
+    const deleteCity = (savedCityId, city, state) => {
+        fetch(`http://localhost:8080/weatherCities/savedCity/${savedCityId}`, {method: 'DELETE'})
             .then(setEditUpdates(editUpdates + "\n" + `Deleted ${city}, ${state}`))
             .catch(error => console.log(error))
     }
@@ -172,11 +172,13 @@ const MyCities = () => {
     //handle add city click and add the city to the my cities list, set the edit updates to show the added city
     const handleAddCity = (event) => {
         event.preventDefault();
-        console.log(event.target[0].value);
         const array = event.target[0].value.split(',');
-        fetch('http://localhost:8080/weatherCities/addCity', {method: 'POST', headers: {'Content-Type': 'application/json'},body: JSON.stringify({"city": array[0], "state": array[1], "country": array[2]})})
-            .then(setEditUpdates(editUpdates + "\n" + `Added ${array[0]}, ${array[1]}`))
-            .catch(error => console.log(error));
+        const foundCity = allCities.find(c => c.city === array[0].trim() && c.state === array[1].trim());
+        if(foundCity) {
+            fetch(`http://localhost:8080/weatherCities/savedCity?userId=1&cityId=${foundCity.id}`, {method: 'POST'})
+                .then(setEditUpdates(editUpdates + "\n" + `Added ${array[0]}, ${array[1]}`))
+                .catch(error => console.log(error));
+        }
     }
 
     //handle input click and show the dropdown for search for cities to add to my cities
@@ -258,10 +260,10 @@ const MyCities = () => {
                 </button>
                 <table style ={{textAlign: "center", borderSpacing: "15px", borderCollapse: "separate"}}>
                     <tbody>
-                        {myCities?.map((city, index) => (
-                            <tr key={city.id || index}>
-                                <td className="hover-element" onClick={() => handleRowClick(city)} style = {{borderRadius: "10px",border: "3px solid black", cursor: "pointer", position: 'relative', display:'inline-block', padding: "15px"}} onMouseEnter={() => handleMouseEnter(city, index)} onMouseLeave={handleMouseLeave}>
-                                    <h1>{city.city}, {city.state}</h1>
+                        {myCities?.map((savedCity, index) => (
+                            <tr key={savedCity.id || index}>
+                                <td className="hover-element" onClick={() => handleRowClick(savedCity.city)} style = {{borderRadius: "10px",border: "3px solid black", cursor: "pointer", position: 'relative', display:'inline-block', padding: "15px"}} onMouseEnter={() => handleMouseEnter(savedCity.city, index)} onMouseLeave={handleMouseLeave}>
+                                    <h1>{savedCity.city.city}, {savedCity.city.state}</h1>
                                     {showPopup && (index === hoveredRow) && (
                                         <div 
                                         style={{
@@ -283,7 +285,7 @@ const MyCities = () => {
                                 </td>
                                 {showDelete && (
                                     <td>
-                                        <button onClick={() => deleteCity(city.city, city.state)}
+                                        <button onClick={() => deleteCity(savedCity.id, savedCity.city.city, savedCity.city.state)}
                                             style={{
                                                 marginLeft: "15px",
                                                 padding: "8px 12px",
@@ -348,7 +350,7 @@ const MyCities = () => {
                                           }}>
                                             {filteredCities.slice(0, getRecordLimit()).map((city, index) => (
                                               <div 
-                                                key={city.city_id || index} 
+                                                key={city.id || index}
                                                 onClick={() => handleCitySelect(`${city.city},${city.state},${city.country}`)}
                                                 style={{
                                                   padding: '10px 14px',
