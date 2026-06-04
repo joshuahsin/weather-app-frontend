@@ -79,7 +79,8 @@ const MyCities = () => {
 
     //fetch my cities and set the my cities search results when the user searches for cities to add to my cities
     useEffect(() => {
-        fetch("http://localhost:8080/weatherCities/savedCities/1")
+        const user = JSON.parse(localStorage.getItem('user'));
+        fetch(`http://localhost:8080/weatherCities/savedCities/${user?.id}`)
             .then(response => response.json())
             .then(city_data => {
                 setMyCities(city_data);
@@ -99,13 +100,13 @@ const MyCities = () => {
         setHoveredRow(index);
 
         //fetch weather data for the city
-        fetch(`http://localhost:3001/api/weather/currentByCityState?city=${city.city},${city.state},${city.country}`)
+        fetch(`http://localhost:8080/weatherCities/weather/currentByCityState?city=${city.city}&state=${city.state}&country=${city.country}`)
             .then(response => response.json())
             .then(data => {
                 //set weather temperature data to display in the pop up
-                setWeatherPopup(Math.round(data.data.weather.temp));
-                
-                const weather = data.data.weather;
+                setWeatherPopup(Math.round(data.weather.temp));
+
+                const weather = data.weather;
 
                 //set weather picture to display in the pop up
                 if(weather.main === "Clouds") {
@@ -175,7 +176,8 @@ const MyCities = () => {
         const array = event.target[0].value.split(',');
         const foundCity = allCities.find(c => c.city === array[0].trim() && c.state === array[1].trim());
         if(foundCity) {
-            fetch(`http://localhost:8080/weatherCities/savedCity?userId=1&cityId=${foundCity.id}`, {method: 'POST'})
+            const user = JSON.parse(localStorage.getItem('user'));
+            fetch(`http://localhost:8080/weatherCities/savedCity?userId=${user?.id}&cityId=${foundCity.id}`, {method: 'POST'})
                 .then(setEditUpdates(editUpdates + "\n" + `Added ${array[0]}, ${array[1]}`))
                 .catch(error => console.log(error));
         }

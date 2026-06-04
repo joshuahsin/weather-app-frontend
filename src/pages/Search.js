@@ -88,13 +88,13 @@ const Search = () => {
                 setCountry(location_fields[2]);
                 
                 //fetch weather data for the city
-                fetch(`http://localhost:3001/api/weather/currentByCityState?city=${location}`)
+                fetch(`http://localhost:8080/weatherCities/weather/currentByCityState?city=${location_fields[0]}&state=${location_fields[1]}&country=${location_fields[2]}`)
                     .then(response => response.json())
                     .then(data => {
                         console.log(data);
 
-                        const weather = data.data.weather;
-                        const wind = data.data.wind;
+                        const weather = data.weather;
+                        const wind = data.wind;
 
                         // Set weather data to display
                         setDegreesF(Math.round(weather.temp));
@@ -140,10 +140,10 @@ const Search = () => {
                 .catch(error => console.log(error));
 
                 //fetch and set forecast data for the city
-                fetch(`http://localhost:3001/api/weather/forecastByCityState?city=${location}`)
+                fetch(`http://localhost:8080/weatherCities/weather/forecastByCityState?city=${location_fields[0]}&state=${location_fields[1]}&country=${location_fields[2]}`)
                     .then(response => response.json())
                     .then(data => {
-                        setForecast(data.data.forecast);
+                        setForecast(data.forecast);
                     })
                     .catch(error => console.log(error));
             }
@@ -153,7 +153,8 @@ const Search = () => {
     //useEffect to check if the city is in the user's saved cities
     useEffect(() => {
         if(city && state) {
-            fetch(`http://localhost:8080/weatherCities/savedCities/1`)
+            const user = JSON.parse(localStorage.getItem('user'));
+            fetch(`http://localhost:8080/weatherCities/savedCities/${user?.id}`)
                 .then(response => response.json())
                 .then(data => {
                     const found = data.find(sc => sc.city.city === city && sc.city.state === state);
@@ -173,24 +174,39 @@ const Search = () => {
 
     //function to handle save/remove click
     const handleSaveRemoveClick = () => {
+        const user = JSON.parse(localStorage.getItem('user'));
+        const userId = user?.id;
+
         if(saveRemoveIcon === 'fa-solid fa-bookmark') {
             fetch('http://localhost:8080/weatherCities/cities')
                 .then(r => r.json())
                 .then(data => {
                     const found = data.find(c => c.city === city && c.state === state);
-                    if(found) {
-                        fetch(`http://localhost:8080/weatherCities/savedCity?userId=1&cityId=${found.id}`, {method: 'POST'})
+                    const saveCity = (cityId) => {
+                        fetch(`http://localhost:8080/weatherCities/savedCity?userId=${userId}&cityId=${cityId}`, {method: 'POST'})
                             .then(() => {
-                                setCityId(found.id);
+                                setCityId(cityId);
                                 setSaveRemoveIcon("fa-solid fa-minus");
                             })
+                            .catch(error => console.log(error));
+                    };
+                    if(found) {
+                        saveCity(found.id);
+                    } else {
+                        fetch('http://localhost:8080/weatherCities/city', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ city, state, country })
+                        })
+                            .then(r => r.json())
+                            .then(newCity => saveCity(newCity.id))
                             .catch(error => console.log(error));
                     }
                 })
                 .catch(error => console.log(error));
         }
         else {
-            fetch(`http://localhost:8080/weatherCities/savedCityByUserAndCity?userId=1&cityId=${cityId}`, {method: 'DELETE'})
+            fetch(`http://localhost:8080/weatherCities/savedCityByUserAndCity?userId=${userId}&cityId=${cityId}`, {method: 'DELETE'})
                 .then(() => setSaveRemoveIcon("fa-solid fa-bookmark"))
                 .catch(error => console.log(error))
         }
