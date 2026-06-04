@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { GoogleGenAI } from "@google/genai";
 
 const Map = () => {
     //Original Googlemap reference
@@ -26,13 +25,11 @@ const Map = () => {
     //loading step text
     const [loadingStep, setLoadingStep] = useState('');
 
-    //Get recommendations from Google GenAI asynchronously
+    //Get recommendations from AI backend asynchronously
     async function getRecommendations(forecastData, location) {
         // Start loading process
         setLoadingProgress(10);
         setLoadingStep('Analyzing weather data...');
-        //console.log("forecastData",forecastData);
-        //console.log(typeof forecastData);
 
         // Extract today's weather patterns from the 5-day forecast
         const today = new Date().toDateString();
@@ -40,31 +37,35 @@ const Map = () => {
             const itemDate = new Date(item.dt * 1000).toDateString();
             return itemDate === today;
         });
-        
+
         setLoadingProgress(25);
         setLoadingStep('Creating weather summary...');
-        
-        // Create a summary of today's weather
+
+        // Map forecast data to WeatherContext shape expected by the backend
+        const current = todayForecasts[0] || forecastData[0] || {};
+        const now = new Date();
         const weatherSummary = {
-            today: today,
-            forecasts: todayForecasts.map(item => (
-                {
-                    time: new Date(item.dt * 1000).toLocaleTimeString(),
-                    temp: item.main.temp,
-                    description: item.weather[0].description,
-                    humidity: item.main.humidity,
-                    windSpeed: item.wind.speed,
-                    precipitation: item.weather.rain
-                }
-            ))
+            temperature: current?.main?.temp || 0,
+            feels_like: current?.main?.feels_like || 0,
+            description: current?.weather?.[0]?.description || '',
+            humidity: current?.main?.humidity || 0,
+            cloud_coverage: current?.clouds?.all || 0,
+            rain: current?.rain?.['3h'] || 0,
+            snow: current?.snow?.['3h'] || 0,
+            wind_speed: current?.wind?.speed || 0,
+            visibility: current?.visibility || 0,
+            sunrise: '',
+            sunset: '',
+            current_day: now.toLocaleDateString('en-US', { weekday: 'long' }),
+            current_time: now.toLocaleTimeString()
         };
 
         setLoadingProgress(60);
         setLoadingStep('AI is analyzing and generating recommendations...');
 
         try {
-            // Fetch recommendations from Google GenAI
-            fetch(`http://localhost:3001/api/ai/recommendations`, {
+            // Fetch recommendations from AI backend
+            fetch(`http://localhost:8080/weatherCities/ai/recommendations`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -76,7 +77,7 @@ const Map = () => {
                 .then(response => response.json())
                 .then(data => {
                     //set locations data for attraction recommendations to be used on the map
-                    setLocations(data.data.recommendations);
+                    setLocations(data.recommendations);
                     setLoadingProgress(100);
                     setLoadingStep('Attractions loaded successfully!');
 
@@ -421,10 +422,10 @@ const Map = () => {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
                         // Update center with user's location
-                        fetch(`http://localhost:3001/api/weather/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
+                        fetch(`http://localhost:8080/weatherCities/weather/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                             .then(response => response.json())
                             .then(data => {
-                                getRecommendations(data.data.forecast, {lat: position.coords.latitude, lon: position.coords.longitude});
+                                getRecommendations(data.forecast, {lat: position.coords.latitude, lon: position.coords.longitude});
                             })
                             .catch(error => {
                                 console.error('Error fetching weather data:', error);
@@ -554,19 +555,18 @@ const Map = () => {
             // Function to fetch cloud data from OpenWeather API
             function fetchCloudData(center, map) {                
                 // Fetch current weather data for the center point to display cloud coverage information
-                fetch(`http://localhost:3001/api/weather/current?lat=${center.lat}&lon=${center.lng}`)
+                fetch(`http://localhost:8080/weatherCities/weather/current?lat=${center.lat}&lon=${center.lng}`)
                     .then(response => response.json())
                     .then(data => {
                         console.log('Weather data:', data);
-                        const weather = data.data.weather;
-                        const wind = data.data.wind;
-                        
+                        const weather = data.weather;
+
                         // Display cloud coverage information
                         const cloudCoverage = weather.cloud_coverage || 0;
                         const weatherDescription = weather.description || 'Unknown';
                         
                         // Create cloud coverage overlay with full weather data
-                        createCloudOverlay(center, cloudCoverage, weatherDescription, data.data, map);
+                        createCloudOverlay(center, cloudCoverage, weatherDescription, data, map);
                     })
                     .catch(error => {
                         console.error('Error fetching weather data:', error);

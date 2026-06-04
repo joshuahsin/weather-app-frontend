@@ -84,22 +84,22 @@ const Home = () => {
 
         function showPosition(position) {
             //fetch city, state, and country data from geolocation API
-            fetch(`http://localhost:3001/api/geolocation/locate?lat=${position.coords.latitude}&lon=${position.coords.longitude}&apiKey=8d61dbc1cd704ea8acd3dc7b255f9add`)
+            fetch(`http://localhost:8080/weatherCities/geolocation/locate?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                 .then(response => response.json())
                 .then(data => {
-                    setCity(data.data.city);
-                    setState(data.data.state);
-                    setCountry(data.data.country);
+                    setCity(data.city);
+                    setState(data.state);
+                    setCountry(data.country);
                 })
                 .catch(error => console.log(error));
 
             // Make API call to OpenWeatherMap to get current weather data
-            fetch(`http://localhost:3001/api/weather/current?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
+            fetch(`http://localhost:8080/weatherCities/weather/current?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                 .then(response => response.json())
                 .then(data => {
                     //get weather and wind data from response
-                    const weather = data.data.weather;
-                    const wind = data.data.wind;
+                    const weather = data.weather;
+                    const wind = data.wind;
 
                     //set weather data to display
                     setDegreesF(Math.round(weather.temp));
@@ -151,10 +151,10 @@ const Home = () => {
             .catch(error => console.log(error));
 
             //fetch and set forecast data from OpenWeatherMap
-            fetch(`http://localhost:3001/api/weather/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
+            fetch(`http://localhost:8080/weatherCities/weather/forecast?lat=${position.coords.latitude}&lon=${position.coords.longitude}`)
                 .then(response => response.json())
                 .then(data => {
-                    setForecast(data.data.forecast);
+                    setForecast(data.forecast);
                 })
                 .catch(error => console.log(error));
 
@@ -164,7 +164,8 @@ const Home = () => {
     // Separate useEffect for the save/remove icon check
     useEffect(() => {
         if(city && state) {
-            fetch(`http://localhost:8080/weatherCities/savedCities/1`)
+            const user = JSON.parse(localStorage.getItem('user'));
+            fetch(`http://localhost:8080/weatherCities/savedCities/${user?.id}`)
                 .then(response => response.json())
                 .then(data => {
                     const found = data.find(sc => sc.city.city === city && sc.city.state === state);
@@ -184,24 +185,39 @@ const Home = () => {
 
     //function to handle save/remove click
     const handleSaveRemoveClick = () => {
+        const user = JSON.parse(localStorage.getItem('user'));
+        const userId = user?.id;
+
         if(saveRemoveIcon === 'fa-solid fa-bookmark') {
             fetch('http://localhost:8080/weatherCities/cities')
                 .then(r => r.json())
                 .then(data => {
                     const found = data.find(c => c.city === city && c.state === state);
-                    if(found) {
-                        fetch(`http://localhost:8080/weatherCities/savedCity?userId=1&cityId=${found.id}`, {method: 'POST'})
+                    const saveCity = (cityId) => {
+                        fetch(`http://localhost:8080/weatherCities/savedCity?userId=${userId}&cityId=${cityId}`, {method: 'POST'})
                             .then(() => {
-                                setCityId(found.id);
+                                setCityId(cityId);
                                 setSaveRemoveIcon("fa-solid fa-minus");
                             })
+                            .catch(error => console.log(error));
+                    };
+                    if(found) {
+                        saveCity(found.id);
+                    } else {
+                        fetch('http://localhost:8080/weatherCities/city', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ city, state, country })
+                        })
+                            .then(r => r.json())
+                            .then(newCity => saveCity(newCity.id))
                             .catch(error => console.log(error));
                     }
                 })
                 .catch(error => console.log(error));
         }
         else {
-            fetch(`http://localhost:8080/weatherCities/savedCityByUserAndCity?userId=1&cityId=${cityId}`, {method: 'DELETE'})
+            fetch(`http://localhost:8080/weatherCities/savedCityByUserAndCity?userId=${userId}&cityId=${cityId}`, {method: 'DELETE'})
                 .then(() => setSaveRemoveIcon("fa-solid fa-bookmark"))
                 .catch(error => console.log(error))
         }

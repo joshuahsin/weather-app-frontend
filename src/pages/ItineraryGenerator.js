@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { GoogleGenAI } from "@google/genai";
 
 const ItineraryGenerator = () => {
 
@@ -51,10 +50,10 @@ const ItineraryGenerator = () => {
         try {
             setLoadingStep('Fetching current weather data...');
             const response = await fetch(
-                `http://localhost:3001/api/weather/current?lat=${userLocation.lat}&lon=${userLocation.lon}`
+                `http://localhost:8080/weatherCities/weather/current?lat=${userLocation.lat}&lon=${userLocation.lon}`
             );
             const data = await response.json();
-            setWeatherData(data.data);
+            setWeatherData(data);
         } catch (error) {
             setError('Failed to fetch weather data.');
         }
@@ -78,7 +77,6 @@ const ItineraryGenerator = () => {
             const now = new Date();
             const currentTime = now.toLocaleTimeString();
             const currentDay = now.toLocaleDateString('en-US', { weekday: 'long' });
-            const currentHour = now.getHours();
 
             setLoadingProgress(25);
             setLoadingStep('Preparing AI prompt...');
@@ -93,13 +91,11 @@ const ItineraryGenerator = () => {
                 snow: weatherData.weather.snow,
                 description: weatherData.weather.description,
                 wind_speed: weatherData.wind.speed,
-                visibility: weatherData.weather.visibility, // Convert to km
-                pressure: weatherData.weather.pressure,
+                visibility: weatherData.weather.visibility,
                 sunrise: weatherData.time.sunrise,
                 sunset: weatherData.time.sunset,
                 current_time: currentTime,
-                current_day: currentDay,
-                current_hour: currentHour
+                current_day: currentDay
             };
 
             setLoadingProgress(40);
@@ -111,8 +107,8 @@ const ItineraryGenerator = () => {
             //console.log("userLocation", userLocation);
             //console.log("weatherSummary", weatherSummary);
 
-            // Fetch itinerary using Google GenAI
-            fetch(`http://localhost:3001/api/ai/itinerary`, {
+            // Fetch itinerary using AI backend
+            fetch(`http://localhost:8080/weatherCities/ai/itinerary`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -124,7 +120,7 @@ const ItineraryGenerator = () => {
                 .then(response => response.json())
                 .then(data => {
                     //set itinerary data and complete loading
-                    setItinerary(data.data.itinerary);
+                    setItinerary(data.itinerary);
                     setLoadingProgress(100);
                     setLoadingStep('Itinerary generated successfully!');
                     setLoading(false);
