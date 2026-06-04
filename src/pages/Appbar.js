@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 const Appbar = () => {
+  const storedUser = localStorage.getItem('user');
+  const user = storedUser ? JSON.parse(storedUser) : null;
+
+  //handle logout and redirect to login page
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
   //list of cities
   const [citiesList, setCitiesList] = useState([]);
 
@@ -234,6 +242,51 @@ const Appbar = () => {
                 }}
             >Search</button>
         </form>
+        {user && (
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginLeft: "24px" }}>
+                <span style={{ fontSize: "16px", fontWeight: "bold", color: "#212529" }}>
+                    {user.username}
+                </span>
+                <button
+                    onClick={() => navigate('/changePassword')}
+                    style={{
+                        fontSize: "16px",
+                        padding: "10px 16px",
+                        border: "none",
+                        borderRadius: "8px",
+                        backgroundColor: "#6c757d",
+                        color: "white",
+                        cursor: "pointer",
+                        fontWeight: "bold",
+                        transition: "all 0.3s ease",
+                        boxShadow: "0 2px 4px rgba(0,0,0,0.2)"
+                    }}
+                    onMouseEnter={(e) => { e.target.style.backgroundColor = '#545b62'; e.target.style.transform = 'scale(1.05)'; }}
+                    onMouseLeave={(e) => { e.target.style.backgroundColor = '#6c757d'; e.target.style.transform = 'scale(1)'; }}
+                >
+                    Change Password
+                </button>
+                <button
+                    onClick={handleLogout}
+                    style={{
+                        fontSize: "16px",
+                        padding: "10px 16px",
+                        border: "none",
+                        borderRadius: "8px",
+                        backgroundColor: "#e52207",
+                        color: "white",
+                        cursor: "pointer",
+                        fontWeight: "bold",
+                        transition: "all 0.3s ease",
+                        boxShadow: "0 2px 4px rgba(0,0,0,0.2)"
+                    }}
+                    onMouseEnter={(e) => { e.target.style.backgroundColor = '#b51a06'; e.target.style.transform = 'scale(1.05)'; }}
+                    onMouseLeave={(e) => { e.target.style.backgroundColor = '#e52207'; e.target.style.transform = 'scale(1)'; }}
+                >
+                    Logout
+                </button>
+            </div>
+        )}
      </div>
   );
 };
